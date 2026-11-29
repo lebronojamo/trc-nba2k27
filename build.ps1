@@ -16,4 +16,5 @@ try{
   if($LASTEXITCODE -ne 0){throw "Test failed: $name"}
  }
  & ./test-updates.ps1
+ & ./test-update-game-path.ps1
 }finally{Pop-Location}

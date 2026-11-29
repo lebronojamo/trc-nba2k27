@@ -31,7 +31,9 @@ Software releases live in the manager's `releases` folder. The original launcher
 
 The custom TRC transition screen was abandoned and is absent. The problematic broad logo/ball replacements are absent. Some free-throw referee/player waits and camera cuts remain; this release does not claim to remove every free-throw delay. It does not modify gameplay speed, sliders or Windows security.
 
-## Release 17.0.0 validation and limits
+## Release 17.0.1 validation and limits
+
+17.0.1 fixes an updater path-scoping bug: installed-mod updates now use the selected game folder rather than the manager folder. Eight complete workflow tests cover separate paths, both modes, updated payloads, restoration of original backups, preservation of a restored game, and conflict reporting. Updating from 17.0.0 delivers this fixed manager; gameplay payloads remain unchanged.
 
 v17 changes the manager only. Native DLL, FLOW and scoreboard payloads are byte-identical to v16. The retained native code passed its offline harnesses. A controlled v16 CPU-versus-CPU test reached the fourth quarter with the scoreboard visible and no observed crash. Recorded presentation-state durations included pregame 0.093 s, halftime 1.391 s, first quarter break 0.188 s, third quarter break 0.797 s and timeouts approximately 2.11–2.14 s. These are FLOW-state durations, not total waits until inbound readiness. Complete frame-time/FPS certification and universal crash freedom are not claimed.
 

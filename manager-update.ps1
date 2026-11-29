@@ -54,6 +54,7 @@ function Expand-TrcUpdate([string]$Zip,[string]$Destination,$Release){
  return $Destination
 }
 function Update-TrcSoftware([string]$ManagerHome,[string]$Root,[string]$Current){
+ $gameRootPath=$Root
  Invoke-TrcLocked $ManagerHome {
   Assert-TrcClosed
   $release=Get-TrcLatestRelease $Current
@@ -71,12 +72,12 @@ function Update-TrcSoftware([string]$ManagerHome,[string]$Root,[string]$Current)
   Write-TrcAtomic $ManagerHome 'active-release.json' ([Text.Encoding]::UTF8.GetBytes((@{format=1;path=$relative;version=$release.tag}|ConvertTo-Json)))
   $result=@{status='updated';message="Updated software to $($release.tag).";version=$release.tag}
   try{
-   if(Test-Path -LiteralPath (Get-TrcPath $Root 'NBA2K27.exe')){
-    Invoke-TrcLocked $Root {
-     $installed=Read-TrcInstallation $Root
+   if(Test-Path -LiteralPath (Get-TrcPath $gameRootPath 'NBA2K27.exe')){
+    Invoke-TrcLocked $gameRootPath {
+     $installed=Read-TrcInstallation $gameRootPath
      if($installed -and $installed.status -ne 'restored'){
       $mode=if($installed.status -eq 'installed-observation'){'OBSERVE'}else{'AUTOSKIP'}
-      Install-TrcAll $Root (Join-Path $destination 'bundle') $mode|Out-Null
+      Install-TrcAll $gameRootPath (Join-Path $destination 'bundle') $mode|Out-Null
       $result.message+=' Installed mod updated; previous mode preserved.'
      }else{$result.message+=' Click Install all to install the mod.'}
     }

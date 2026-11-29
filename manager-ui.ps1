@@ -1,7 +1,7 @@
 param([switch]$ValidateOnly,[string]$ManagerHome=$PSScriptRoot)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'manager-install.ps1')
-$version='v17.0.0'
+$version='v17.0.1'
 if(Test-Path (Join-Path $PSScriptRoot 'release.json')){$version=(Get-Content (Join-Path $PSScriptRoot 'release.json') -Raw|ConvertFrom-Json).version}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
