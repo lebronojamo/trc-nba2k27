@@ -1,0 +1,20 @@
+LIBRARY version
+EXPORTS
+GetFileVersionInfoA=trc_forward_0
+GetFileVersionInfoByHandle=trc_forward_1
+GetFileVersionInfoExA=trc_forward_2
+GetFileVersionInfoExW=trc_forward_3
+GetFileVersionInfoSizeA=trc_forward_4
+GetFileVersionInfoSizeExA=trc_forward_5
+GetFileVersionInfoSizeExW=trc_forward_6
+GetFileVersionInfoSizeW=trc_forward_7
+GetFileVersionInfoW=trc_forward_8
+VerFindFileA=trc_forward_9
+VerFindFileW=trc_forward_10
+VerInstallFileA=trc_forward_11
+VerInstallFileW=trc_forward_12
+VerLanguageNameA=trc_forward_13
+VerLanguageNameW=trc_forward_14
+VerQueryValueA=trc_forward_15
+VerQueryValueW=trc_forward_16
+TRC_LoaderStatus

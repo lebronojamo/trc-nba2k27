@@ -1,0 +1,62 @@
+param([switch]$ValidateOnly,[string]$ManagerHome=$PSScriptRoot)
+$ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'manager-install.ps1')
+$version='v17.0.0'
+if(Test-Path (Join-Path $PSScriptRoot 'release.json')){$version=(Get-Content (Join-Path $PSScriptRoot 'release.json') -Raw|ConvertFrom-Json).version}
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[Windows.Forms.Application]::EnableVisualStyles()
+$form=[Windows.Forms.Form]::new();$form.Text="TRC Manager - $version";$form.Size=[Drawing.Size]::new(840,580);$form.StartPosition='CenterScreen';$form.MinimumSize=$form.Size
+$form.Font=[Drawing.Font]::new('Segoe UI',10)
+$title=[Windows.Forms.Label]::new();$title.Text='TRC scoreboard and presentation controls';$title.Location=[Drawing.Point]::new(24,20);$title.Size=[Drawing.Size]::new(770,30);$title.Font=[Drawing.Font]::new('Segoe UI',15,[Drawing.FontStyle]::Bold);$form.Controls.Add($title)
+$intro=[Windows.Forms.Label]::new();$intro.Text='HD scoreboard and shortened breaks. Custom transition screens removed. Install with the game closed.';$intro.Location=[Drawing.Point]::new(24,60);$intro.Size=[Drawing.Size]::new(770,35);$form.Controls.Add($intro)
+$path=[Windows.Forms.TextBox]::new();$path.Text='C:\Program Files (x86)\Steam\steamapps\common\NBA 2K27';$path.Location=[Drawing.Point]::new(24,105);$path.Size=[Drawing.Size]::new(640,28);$form.Controls.Add($path)
+$browse=[Windows.Forms.Button]::new();$browse.Text='Choose folder';$browse.Location=[Drawing.Point]::new(675,103);$browse.Size=[Drawing.Size]::new(125,32);$form.Controls.Add($browse)
+$browse.Add_Click({$dialog=[Windows.Forms.FolderBrowserDialog]::new();$dialog.Description='Choose the NBA 2K27 installation folder';if($dialog.ShowDialog() -eq 'OK'){$path.Text=$dialog.SelectedPath};$dialog.Dispose()})
+$log=[Windows.Forms.TextBox]::new();$log.Multiline=$true;$log.ReadOnly=$true;$log.ScrollBars='Vertical';$log.Location=[Drawing.Point]::new(24,245);$log.Size=[Drawing.Size]::new(775,265);$log.Anchor='Top,Bottom,Left,Right';$form.Controls.Add($log)
+$log.Text="Core 28 styling, HD 1/2/3-point animations, restored fonts and native call details.`r`n`r`nInstall all installs the scoreboard and enables auto-skip together. Update software downloads the latest public GitHub release and updates an installed mod while preserving its mode. Close 2K before either action.`r`n`r`nUse the official offline launch option and fatigue OFF. Sliders and game speed are not changed. Free-throw waits can still occur. Custom transition screens are removed.`r`n`r`nUse this manager on its own; do not apply Sigil packs alongside it. Restore returns the files from before TRC was installed."
+if(Test-Path (Join-Path $ManagerHome 'settings.json')){try{$path.Text=(Get-Content (Join-Path $ManagerHome 'settings.json') -Raw|ConvertFrom-Json).gameRoot}catch{}}
+if(Test-Path (Join-Path $ManagerHome 'last-update.json')){try{$log.AppendText("`r`n`r`n"+(Get-Content (Join-Path $ManagerHome 'last-update.json') -Raw|ConvertFrom-Json).message)}catch{}}
+$bundle=Join-Path $PSScriptRoot 'bundle'
+function Invoke-UiAction([scriptblock]$Action){
+ $form.UseWaitCursor=$true;$buttons|ForEach-Object{$_.Enabled=$false}
+ try{& $Action}catch{$log.AppendText("`r`nStopped: $($_.Exception.Message)`r`n")}finally{$buttons|ForEach-Object{$_.Enabled=$true};$form.UseWaitCursor=$false}
+}
+$buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore previous')
+for($i=0;$i -lt $names.Count;$i++){$button=[Windows.Forms.Button]::new();$button.Text=$names[$i];$button.Location=[Drawing.Point]::new((24+($i%3)*260),(150+[math]::Floor($i/3)*43));$button.Size=[Drawing.Size]::new(253,38);$buttons+=$button;$form.Controls.Add($button)}
+function Save-UiSettings {Write-TrcAtomic $ManagerHome 'settings.json' ([Text.Encoding]::UTF8.GetBytes((@{gameRoot=$path.Text}|ConvertTo-Json)))}
+$buttons[0].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle|Out-Null;Save-UiSettings;$log.AppendText("`r`nInstalled scoreboard and enabled auto-skip. Ready for the next offline game start.`r`n")}})
+$script:updateProcess=$null;$script:updateResult=$null
+$timer=[Windows.Forms.Timer]::new();$timer.Interval=500
+$buttons[1].Add_Click({
+ try{
+  Assert-TrcClosed;Save-UiSettings
+  $script:updateResult='update-results/'+[Guid]::NewGuid().ToString('N')+'.json'
+  $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=Join-Path $PSScriptRoot 'runtime/pwsh.exe';$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+  foreach($arg in @('-NoLogo','-NoProfile','-File',(Join-Path $PSScriptRoot 'update-worker.ps1'),'-ManagerHome',$ManagerHome,'-Root',$path.Text,'-Current',$version,'-Result',$script:updateResult)){$psi.ArgumentList.Add($arg)}
+  $script:updateProcess=[Diagnostics.Process]::Start($psi)
+  $buttons|ForEach-Object{$_.Enabled=$false};$browse.Enabled=$false;$path.Enabled=$false
+  $log.AppendText("`r`nChecking GitHub and downloading/verifying any newer release. This can take a few minutes...`r`n");$timer.Start()
+ }catch{$log.AppendText("`r`nUpdate stopped: $($_.Exception.Message)`r`n")}
+})
+$timer.Add_Tick({
+ if($script:updateProcess -and $script:updateProcess.HasExited){
+  $timer.Stop();$script:updateProcess.Dispose();$script:updateProcess=$null
+  $buttons|ForEach-Object{$_.Enabled=$true};$browse.Enabled=$true;$path.Enabled=$true
+  try{
+   $r=Get-Content -LiteralPath (Get-TrcPath $ManagerHome $script:updateResult) -Raw|ConvertFrom-Json
+   $log.AppendText("`r`n$($r.message)`r`n")
+   if($r.status -in @('updated','software-only')){
+    $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=Join-Path $ManagerHome 'TRC Manager.exe';$psi.UseShellExecute=$false
+    [Diagnostics.Process]::Start($psi)|Out-Null;$form.Close()
+   }
+  }catch{$log.AppendText("`r`nUpdate did not finish: $($_.Exception.Message). The previous software files remain available.`r`n")}
+ }
+})
+$form.Add_FormClosing({param($sender,$eventArgs) if($script:updateProcess -and !$script:updateProcess.HasExited){$eventArgs.Cancel=$true;$log.AppendText("`r`nPlease let the update finish before closing the manager.`r`n")}})
+$buttons[2].Add_Click({Invoke-UiAction {$s=Read-TrcInstallation $path.Text;if($s -and $s.status -ne 'restored'){foreach($op in $s.operations){if((Get-TrcHash (Get-TrcPath $path.Text $op.path)) -notin (@($op.newSHA256)+@($op.acceptedNewHashes))){throw "Changed installed file: $($op.path)"}};$log.AppendText("`r`nInstalled files verified. State: $($s.status).`r`n")}else{$p=Get-TrcPlan $path.Text $bundle;$log.AppendText("`r`nReady to install. $($p.operations.Count) managed file operations.`r`n")}}})
+$buttons[3].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle OBSERVE|Out-Null;Save-UiSettings;$log.AppendText("`r`nScoreboard installed; automatic skipping disabled.`r`n")}})
+$buttons[4].Add_Click({Invoke-UiAction {Set-TrcMode $path.Text AUTOSKIP;$log.AppendText("`r`nAuto-skip enabled for the next offline game start.`r`n")}})
+$buttons[5].Add_Click({Invoke-UiAction {Invoke-TrcLocked $path.Text {Repair-TrcInstall $path.Text;Restore-Trc $path.Text|Out-Null};$log.AppendText("`r`nRestored the files from before this installation.`r`n")}})
+if($ValidateOnly){if($buttons.Count -ne 6){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
+[void]$form.ShowDialog();$form.Dispose()

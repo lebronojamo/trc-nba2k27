@@ -1,0 +1,9 @@
+# Development
+
+Use Windows x64, PowerShell 7 and Zig 0.15.2. Run `pwsh -NoProfile -File build.ps1 -Zig C:\path\to\zig.exe` to compile the launcher/native components and run the native and synthetic manager tests. Tests do not start the game. Generated contract and proxy files are checked in and bound to the validated executable; do not guess new offsets for a game patch.
+
+The release uses the previously validated gameplay payload, not newly compiled native outputs. Rebuilding source is not a substitute for validating changed game hooks in an offline match. To assemble a manager-only update, use the previous release's bundle and runtime, replace the manager scripts and launcher, and set release.json to format 1, your stable version tag and repository lebronojamo/trc-nba2k27. Keep gameplay payload hashes unchanged unless a new gameplay release has passed its own checks.
+
+Generate SHA256SUMS.json as a JSON object mapping every package-relative file path (forward slashes) to its lowercase SHA-256 digest, excluding SHA256SUMS.json itself. ZIP the contents, without a containing directory, as TRC-Manager-Windows-x64.zip. Verify it with Expand-TrcUpdate before publishing. See README for the release asset/tag contract. Do not include settings, logs, saved games, private captures, credentials, manager recovery directories or game executables.
+
+The updater trusts HTTPS metadata and the asset digest from this exact GitHub repository. It is an integrity check against corruption or unexpected assets; it is not an independent publisher signature. Keep repository access secured. No tokens or GitHub credentials are shipped to users.

@@ -1,0 +1,14 @@
+build/
+tests/
+runtime/
+bundle/
+releases/
+downloads/
+*.zip
+*.dll
+*.exe
+active-release.json
+previous-release.json
+settings.json
+last-update.json
+update-results/

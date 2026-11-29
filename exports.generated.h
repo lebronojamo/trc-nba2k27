@@ -1,0 +1,19 @@
+static const char *trc_version_exports[] = {
+"GetFileVersionInfoA",
+"GetFileVersionInfoByHandle",
+"GetFileVersionInfoExA",
+"GetFileVersionInfoExW",
+"GetFileVersionInfoSizeA",
+"GetFileVersionInfoSizeExA",
+"GetFileVersionInfoSizeExW",
+"GetFileVersionInfoSizeW",
+"GetFileVersionInfoW",
+"VerFindFileA",
+"VerFindFileW",
+"VerInstallFileA",
+"VerInstallFileW",
+"VerLanguageNameA",
+"VerLanguageNameW",
+"VerQueryValueA",
+"VerQueryValueW"
+};
