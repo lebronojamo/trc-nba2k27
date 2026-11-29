@@ -57,6 +57,13 @@ $form.Add_FormClosing({param($sender,$eventArgs) if($script:updateProcess -and !
 $buttons[2].Add_Click({Invoke-UiAction {$s=Read-TrcInstallation $path.Text;if($s -and $s.status -ne 'restored'){foreach($op in $s.operations){if((Get-TrcHash (Get-TrcPath $path.Text $op.path)) -notin (@($op.newSHA256)+@($op.acceptedNewHashes))){throw "Changed installed file: $($op.path)"}};$log.AppendText("`r`nInstalled files verified. State: $($s.status).`r`n")}else{$p=Get-TrcPlan $path.Text $bundle;$log.AppendText("`r`nReady to install. $($p.operations.Count) managed file operations.`r`n")}}})
 $buttons[3].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle OBSERVE|Out-Null;Save-UiSettings;$log.AppendText("`r`nScoreboard installed; automatic skipping disabled.`r`n")}})
 $buttons[4].Add_Click({Invoke-UiAction {Set-TrcMode $path.Text AUTOSKIP;$log.AppendText("`r`nAuto-skip enabled for the next offline game start.`r`n")}})
-$buttons[5].Add_Click({Invoke-UiAction {Invoke-TrcLocked $path.Text {Repair-TrcInstall $path.Text;Restore-Trc $path.Text|Out-Null};$log.AppendText("`r`nRestored the files from before this installation.`r`n")}})
+$restoreTip=[Windows.Forms.ToolTip]::new();$restoreTip.SetToolTip($buttons[5],'Restores pre-TRC backups. Earlier mods may return; this is not a verified clean-game reinstall.')
+$buttons[5].Add_Click({Invoke-UiAction {
+ Invoke-TrcLocked $path.Text {Repair-TrcInstall $path.Text;Restore-Trc $path.Text|Out-Null}
+ $report=Get-TrcRestoreReport $path.Text
+ $log.AppendText("`r`n$($report.message)`r`n")
+ if($report.remainingPotentialOverrides.Count){$log.AppendText("Potential mod files still present ($($report.remainingPotentialOverrides.Count)); preserved for review:`r`n"+(@($report.remainingPotentialOverrides|Select-Object -First 20)-join "`r`n")+"`r`n")}
+ else{$log.AppendText("No files found in the checked mod folders or common loader locations. This is not proof that every game file is stock.`r`n")}
+}})
 if($ValidateOnly){if($buttons.Count -ne 6){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
 [void]$form.ShowDialog();$form.Dispose()

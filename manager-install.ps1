@@ -10,6 +10,19 @@ function Read-TrcInstallation([string]$Root){
 function Assert-TrcTarget([string]$Path){
  if($Path -notmatch '^mods/' -and $Path -notin @('version.dll','trc_presentation.dll','TRC-loader.mode')){throw "Unsupported target: $Path"}
 }
+function Get-TrcRestoreReport([string]$Root){
+ $findings=[Collections.Generic.List[string]]::new()
+ # Report potential overrides without deleting or classifying unknown DLLs as safe.
+ foreach($dir in 'mods','plugins','scripts'){
+  $folder=Get-TrcPath $Root $dir
+  if(Test-Path -LiteralPath $folder){foreach($file in Get-ChildItem -LiteralPath $folder -File -Recurse -Force){$findings.Add([IO.Path]::GetRelativePath($Root,$file.FullName))}}
+ }
+ foreach($name in 'version.dll','trc_presentation.dll','dinput8.dll','dxgi.dll','d3d11.dll','d3d12.dll','winmm.dll','dsound.dll','xinput1_3.dll','xinput9_1_0.dll'){
+  if(Test-Path -LiteralPath (Get-TrcPath $Root $name)){$findings.Add($name)}
+ }
+ foreach($file in Get-ChildItem -LiteralPath $Root -File -Filter '*.asi'){$findings.Add($file.Name)}
+ return @{cleanGameVerified=$false;remainingPotentialOverrides=@($findings.ToArray()|Sort-Object -Unique);message='TRC backup restoration completed. This does not verify an unmodded NBA 2K installation. Backups may contain earlier mods; original game archives have not been fully checked against a clean-install manifest.'}
+}
 function Repair-TrcInstall([string]$Root){
  Assert-TrcClosed
  $pending=Get-TrcPath $Root 'TRC-manager/install-pending.json'

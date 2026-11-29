@@ -11,6 +11,8 @@ TRC Manager installs the HD scoreboard and shortened offline presentation breaks
 
 Use TRC Manager on its own; do not apply Sigil scoreboard or presentation packs alongside it. Unknown conflicting files are preserved and installation stops with an explanation. An existing journal-managed TRC installation can be upgraded directly; its original restore backups are retained.
 
+**Restore NBA2K restores pre-TRC backups, not a certified clean installation.** Those backups may already contain another mod. After restoration, the manager lists potential files left in common mod/loader locations and never labels the game verified stock. It preserves unrelated files for review. Proving a clean installation requires checking all original game files against a trusted clean-install manifest and accounting for extra files; this manager does not ship such a full-game manifest.
+
 ## Updating
 
 Close the game and click **Update software**. The manager checks the latest stable GitHub release, verifies its GitHub SHA-256 digest, size and package file manifest, then opens the new software. An existing mod installation is updated with its auto-skip/scoreboard-only mode preserved. A fresh installation still requires **Install all**.
