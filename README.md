@@ -2,6 +2,8 @@
 
 TRC Manager installs the HD scoreboard and shortened offline presentation breaks from one application.
 
+For Discord sharing, use **TRC-Discord-Installer.zip** from the latest release. It is a small online installer, well below 20 MB, which downloads and verifies the full package on first run. Extract it and open Install TRC.exe. Internet access is required; the full download is about 143 MB. It installs the same manager under local application data and does not install game overrides until you choose Install all.
+
 ## Download and install
 
 1. Download **TRC-Manager-Windows-x64.zip** from [the latest release](https://github.com/lebronojamo/trc-nba2k27/releases/latest).
