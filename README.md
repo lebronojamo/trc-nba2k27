@@ -15,7 +15,7 @@ Use TRC Manager on its own; do not apply Sigil scoreboard or presentation packs 
 
 Close the game and click **Update software**. The manager checks the latest stable GitHub release, verifies its GitHub SHA-256 digest, size and package file manifest, then opens the new software. An existing mod installation is updated with its auto-skip/scoreboard-only mode preserved. A fresh installation still requires **Install all**.
 
-No GitHub login is required for downloads. Updates require an internet connection and enough free space for the download, extracted package and retained previous version. A failed or interrupted game installation keeps a recovery journal; Install all or Restore previous recovers it before continuing. Externally edited files are preserved rather than overwritten.
+No GitHub login is required for downloads. Updates require an internet connection and enough free space for the download, extracted package and retained previous version. A failed or interrupted game installation keeps a recovery journal; Install all or Restore NBA2K recovers it before continuing. Externally edited files are preserved rather than overwritten.
 
 Software releases live in the manager's `releases` folder. The original launcher remains your entry point. Previous software and game backups are retained. If a game update fails after software updates, the manager explains the failure; correct the game folder/conflict and retry Install all. The supported executable is hash-checked, so an unsupported game patch is refused.
 

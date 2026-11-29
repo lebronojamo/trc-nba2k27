@@ -14,7 +14,7 @@ $path=[Windows.Forms.TextBox]::new();$path.Text='C:\Program Files (x86)\Steam\st
 $browse=[Windows.Forms.Button]::new();$browse.Text='Choose folder';$browse.Location=[Drawing.Point]::new(675,103);$browse.Size=[Drawing.Size]::new(125,32);$form.Controls.Add($browse)
 $browse.Add_Click({$dialog=[Windows.Forms.FolderBrowserDialog]::new();$dialog.Description='Choose the NBA 2K27 installation folder';if($dialog.ShowDialog() -eq 'OK'){$path.Text=$dialog.SelectedPath};$dialog.Dispose()})
 $log=[Windows.Forms.TextBox]::new();$log.Multiline=$true;$log.ReadOnly=$true;$log.ScrollBars='Vertical';$log.Location=[Drawing.Point]::new(24,245);$log.Size=[Drawing.Size]::new(775,265);$log.Anchor='Top,Bottom,Left,Right';$form.Controls.Add($log)
-$log.Text="Core 28 styling, HD 1/2/3-point animations, restored fonts and native call details.`r`n`r`nInstall all installs the scoreboard and enables auto-skip together. Update software downloads the latest public GitHub release and updates an installed mod while preserving its mode. Close 2K before either action.`r`n`r`nUse the official offline launch option and fatigue OFF. Sliders and game speed are not changed. Free-throw waits can still occur. Custom transition screens are removed.`r`n`r`nUse this manager on its own; do not apply Sigil packs alongside it. Restore returns the files from before TRC was installed."
+$log.Text="Core 28 styling, HD 1/2/3-point animations, restored fonts and native call details.`r`n`r`nInstall all installs the scoreboard and enables auto-skip together. Update software downloads the latest public GitHub release and updates an installed mod while preserving its mode. Close 2K before either action.`r`n`r`nUse the official offline launch option and fatigue OFF. Sliders and game speed are not changed. Free-throw waits can still occur. Custom transition screens are removed.`r`n`r`nUse this manager on its own; do not apply Sigil packs alongside it. Restore NBA2K returns the files from before TRC was installed."
 if(Test-Path (Join-Path $ManagerHome 'settings.json')){try{$path.Text=(Get-Content (Join-Path $ManagerHome 'settings.json') -Raw|ConvertFrom-Json).gameRoot}catch{}}
 if(Test-Path (Join-Path $ManagerHome 'last-update.json')){try{$log.AppendText("`r`n`r`n"+(Get-Content (Join-Path $ManagerHome 'last-update.json') -Raw|ConvertFrom-Json).message)}catch{}}
 $bundle=Join-Path $PSScriptRoot 'bundle'
@@ -22,7 +22,7 @@ function Invoke-UiAction([scriptblock]$Action){
  $form.UseWaitCursor=$true;$buttons|ForEach-Object{$_.Enabled=$false}
  try{& $Action}catch{$log.AppendText("`r`nStopped: $($_.Exception.Message)`r`n")}finally{$buttons|ForEach-Object{$_.Enabled=$true};$form.UseWaitCursor=$false}
 }
-$buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore previous')
+$buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore NBA2K')
 for($i=0;$i -lt $names.Count;$i++){$button=[Windows.Forms.Button]::new();$button.Text=$names[$i];$button.Location=[Drawing.Point]::new((24+($i%3)*260),(150+[math]::Floor($i/3)*43));$button.Size=[Drawing.Size]::new(253,38);$buttons+=$button;$form.Controls.Add($button)}
 function Save-UiSettings {Write-TrcAtomic $ManagerHome 'settings.json' ([Text.Encoding]::UTF8.GetBytes((@{gameRoot=$path.Text}|ConvertTo-Json)))}
 $buttons[0].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle|Out-Null;Save-UiSettings;$log.AppendText("`r`nInstalled scoreboard and enabled auto-skip. Ready for the next offline game start.`r`n")}})

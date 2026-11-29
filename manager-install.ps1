@@ -34,7 +34,7 @@ function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','O
   Assert-TrcClosed
   Repair-TrcInstall $Root
   $previous=Read-TrcInstallation $Root
-  if($previous -and $previous.status -notin @('restored','installed-observation','installed-autoskip')){throw 'Interrupted older installation: use Restore previous first'}
+  if($previous -and $previous.status -notin @('restored','installed-observation','installed-autoskip')){throw 'Interrupted older installation: use Restore NBA2K first'}
   $active=$previous -and $previous.status -ne 'restored'
   $rootPath=(Resolve-Path -LiteralPath $Root).Path
   $catalog=Get-Content -LiteralPath (Get-TrcPath $Bundle 'catalog.json') -Raw|ConvertFrom-Json -AsHashtable
