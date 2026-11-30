@@ -30,7 +30,10 @@ function Get-TrcLatestRelease([string]$Current){
 function Get-TrcLatestBetaRelease([string]$Current){
  $releases=@()
  for($page=1;$page -le 10;$page++){
-  $batch=@(Invoke-RestMethod -Uri "https://api.github.com/repos/$script:TrcRepository/releases?per_page=100&page=$page" -Headers @{'User-Agent'='TRC-Manager';Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'} -TimeoutSec 30)
+  $response=Invoke-RestMethod -Uri "https://api.github.com/repos/$script:TrcRepository/releases?per_page=100&page=$page" -Headers @{'User-Agent'='TRC-Manager';Accept='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'} -TimeoutSec 30
+  # Invoke-RestMethod emits a JSON array as one pipeline item. Assign it before
+  # normalizing so filtering sees releases, not a nested array of releases.
+  $batch=@($response)
   $releases+=@($batch|Where-Object {$_.prerelease -and !$_.draft -and $_.tag_name -match '^v\d+\.\d+\.\d+$'})
   if($batch.Count -lt 100){break}
   if($page -eq 10){throw 'Too many releases to select a beta safely'}
