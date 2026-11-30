@@ -30,6 +30,8 @@ $script:requests=@()
 function Invoke-RestMethod {param($Uri,$Headers,$TimeoutSec) $script:requests+= $Uri; if($Uri -match 'page=1$'){return @((1..99|ForEach-Object {Release 'v19.0.0' $false}), (Release 'v18.0.1'))|ForEach-Object {$_}};return @((Release 'v18.0.2'),(Release 'v99.0.0' $true $true),(Release 'garbage'))}
 $selected=Get-TrcLatestBetaRelease 'v17.0.2'
 CheckBeta ($selected.tag -eq 'v18.0.2' -and $requests.Count -eq 2) 'Beta pagination, draft filtering or version ordering failed'
+function Invoke-RestMethod {param($Uri,$Headers,$TimeoutSec) return ,@((Release 'v17.0.2' $false),(Release 'v18.0.2'),(Release 'v99.0.0' $true $true))}
+CheckBeta ((Get-TrcLatestBetaRelease 'v17.0.2').tag -eq 'v18.0.2') 'Actual REST array emission shape failed'
 CheckBeta ($null -eq (Get-TrcLatestBetaRelease 'v18.0.2')) 'Beta allowed a downgrade'
 $rejected=$false;try{Select-TrcRelease (Release 'v18.0.2') 'v17.0.2' Stable|Out-Null}catch{$rejected=$true};CheckBeta $rejected 'Stable accepted prerelease'
 $rejected=$false;try{Select-TrcRelease (Release 'v18.0.2' $false) 'v17.0.2' Beta|Out-Null}catch{$rejected=$true};CheckBeta $rejected 'Beta accepted stable'
