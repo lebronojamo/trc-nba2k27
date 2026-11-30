@@ -1,0 +1,6 @@
+dist/
+*.sqlite*
+.env
+dist-pages/
+.wrangler/
+wrangler.local.jsonc

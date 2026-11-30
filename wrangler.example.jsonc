@@ -1,0 +1,16 @@
+{
+  "name": "trc-fantasy-api",
+  "main": "worker/standalone.js",
+  "compatibility_date": "2026-11-30",
+  "vars": {
+    "TRC_FRONTEND_ORIGIN": "https://lebronojamo.github.io"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trc-fantasy",
+      "database_id": "<D1 database ID>",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

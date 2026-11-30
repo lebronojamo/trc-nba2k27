@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Follow head-to-head fantasy basketball matchups, rosters, and standings in TRC Fantasy.">
+<title>TRC Fantasy</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#league" aria-label="TRC Fantasy home"><span class="mark" id="brand-mark">TRC</span><span>TRC <strong>FANTASY</strong></span></a>
+    <nav aria-label="League pages" id="nav">
+      <a href="#league">League</a><a href="#matchups">Matchups</a><a href="#players">Players</a><a href="#standings">Standings</a>
+    </nav>
+    <a href="#commissioner" class="commissioner" id="admin-link" hidden>Commissioner</a>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <p role="status" id="loading">Loading league…</p>
+  <div id="view"></div>
+  <section id="sign-in" class="panel panel-pad" hidden aria-labelledby="sign-in-heading">
+    <h1 class="page-title" id="sign-in-heading">Sign in to TRC Fantasy</h1>
+    <p>Use the Google account your commissioner invited.</p>
+    <div id="google-button"></div>
+    <p id="sign-in-message" role="status" class="small"></p>
+  </section>
+</main>
+<footer class="wrap footer"><span>TRC FANTASY</span><span>Fictional basketball league</span><button type="button" id="sign-out" hidden>Sign out</button></footer>
+</body>
+</html>
