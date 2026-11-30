@@ -12,4 +12,8 @@ const worker = await readFile(new URL('../worker/index.js', import.meta.url), 'u
 await mkdir('dist/server', { recursive: true });
 await mkdir('dist/.openai', { recursive: true });
 await writeFile('dist/server/index.js', 'const assets = ' + JSON.stringify(assets) + ';\n' + worker);
-await copyFile('.openai/hosting.json', 'dist/.openai/hosting.json');
+try {
+  await copyFile('.openai/hosting.json', 'dist/.openai/hosting.json');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
