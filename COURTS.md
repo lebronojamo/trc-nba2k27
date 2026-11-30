@@ -1,31 +1,23 @@
-# Authentic courts with TRC league logos
+# Modern NBA court selector
 
-This collection supersedes the rejected v18 generated court designs. It starts from 110 verified original modern-era floor assets across 30 teams and two All-Star venue slots. Team centre marks, arena/sponsor lettering, wood, paint, court patterns and real Cup/Finals/Playoffs artwork remain stock. All scene materials, geometry, shaders, objects and scripts are unchanged.
+The selector covers the 30 modern NBA home teams. All-Star and historical court slots are excluded. Choose a home team or All NBA team venues, choose a supported style, and apply with NBA 2K27 closed.
 
-Only league branding is replaced: 35 bounded regions in 27 source texture references (20 unique output textures). This includes badges embedded in apron and All-Star atlases, Finals/Playoffs lockups, and the All-Star league wordmark. The existing TRC logo and its actual lettering are reused. The legacy All-Star star retains its outline with TRC lettering inside. Historical team anniversary artwork, memorial marks and all team logos are preserved.
+Automatic / original courts leaves variant selection to the game. Regular, Cup 2025, Cup 2026, and Finals force the selected home team's floor into its supported modern floor slots. Team-specific alternate styles appear only where that source exists. This changes the selected home venue's floor, not the teams or the arena.
 
-Each replacement retains the original texture dimensions, compression type and mip count. At every mip, original compressed blocks outside the replacement bounds plus a two-pixel filtering margin remain byte-identical. Only private hashed court textures and the scene's texture storage references are added to each floor archive. There are no shared global texture overrides.
+Cup floors retain their native Cup trophy artwork. Finals floors use the game's native Finals trophy artwork and native scripted Finals lettering with an upright, proportionate TRC badge. Sponsor removal applies to floor artwork in the forced Cup and Finals variants. Arena displays, equipment and uniforms are outside this court feature.
 
-## Manager behaviour
+Floor geometry, shaders and simulation data are unchanged. Two private court-rendering scripts change six centre-logo scale constants so Boston and New York retain the intended proportions; their other bytes are unchanged. The artwork update changes private court textures and the material parameters needed to place them. Some teams require a larger texture canvas to fit trophies while retaining the original centre-logo pixels. Those cases require in-game placement checks; matching archive hashes alone does not prove visual correctness.
 
-Choose **Original NBA courts — TRC logos** and a venue or **All modern venues**, then use **Apply courts** with 2K closed. The set includes native home, Cup 2025/2026, Statement, Classic, Magic Association/Icon, Celtics event and All-Star assets present in this game build. 2K still selects which native variant/event artwork to display. This option does not force a Cup/Finals/All-Star event into a normal Play Now match. There are no invented rivalry/city/championship layouts.
+## Installing and restoring
 
-The previous preview's ten style IDs migrate explicitly to this authentic collection during a compatible update/reinstall, retaining the selected venues and scoreboard/skip mode. Unknown IDs still fail safely. **Restore courts** restores selected venues; **Restore NBA2K** restores all managed files to their pre-TRC state, which can include previous mods.
+Use this manager alone and the game's official offline launch option. Install all enables the scoreboard and auto-skip. Court selection preserves the current scoreboard/skip mode. Keep fatigue off for the intended league setup; the court selector does not change fatigue, sliders or game speed.
 
-The game-closed guard checks NBA2K27 and the protected launch process. A shared EasyAntiCheat_EOS background service alone no longer falsely reports that 2K is open. The manager does not stop or modify that service, and process-enumeration failures block installation. Use the official offline launch option.
+Restore courts restores the selected venues. Restore NBA2K restores all managed files to their pre-TRC backups, which may contain earlier mods. Remove beta returns to the stable release and removes beta court overrides while retaining the scoreboard/skip mode. Updates retire the old All-Star selections and restore their files. Unknown or externally changed files cause installation to stop instead of silently overwriting them.
 
-## Verification
+## Validation and limits
 
-All 110 archives passed member-by-member verification. All 110 reproduce their canonical hashes through the manager's compact builder. Every non-texture scene field and every material matches stock. More than 16.9 million compressed blocks outside logo regions were preserved. Apply, individual/all selection, restore, migration, update, corruption/failure recovery, and worker behaviour are tested in isolated fixtures.
+The collection contains 103 modern floor paths and 90 forced event variants (30 Finals, 30 Cup 2025 and 30 Cup 2026). All 90 event archives reproduce their canonical checksums through the compact builder. Archive verification checks every member, including unchanged geometry and shaders, retained native script members, and the six allowed constants in two private floor scripts. The manager passes 56 installation, switching, migration, recovery and restoration checks in isolated fixtures.
 
-The v16 gameplay payload is byte-identical to stable v17.0.1: Core 28 scoreboard styling, HD scoring animations and native skip behaviour are retained. No sliders, speed, fatigue, simulation or Windows security settings are changed. In-game coverage is recorded separately in the package's VALIDATION.json; asset checks do not imply every court has been viewed in game.
+The 12 non-court bundle files remain byte-identical to the existing beta package. This update retains its scoreboard, HD scoring animations and auto-skip implementation. It does not establish new runtime evidence about intermittent crashes or every animation type.
 
-## Build sources
-
-`LogoPatch.cs` composites only reviewed logo regions. `patch-plan.cjs` records those regions; `merge-blocks.cjs` preserves original DDS blocks outside them. `build-scenes.cjs` refuses any non-storage scene mutation. Inputs must be extracted from the supported installed game and the approved TRC logo; source game assets and machine-specific extraction paths are not committed to GitHub.
-
-## Offline runtime check, 2026-11-30
-
-Offline CLE at LAL, regular modern Play Now, OBSERVE mode, home controller assigned. Original centre mark, wood, paint, sponsor lettering and reflections rendered; TRC scoreboard remained visible through tipoff and first-quarter play to 6:25. No crash observed. Small floor badge lettering was too distant to verify. Other venues, native event activation, auto-skip, fatigue setting and all scoring animation types were not revalidated in this check. No settings were changed. Test installation restored afterward.
-
-This remains a prerelease. A successful smoke check is not exhaustive runtime validation of 110 courts or a guarantee against intermittent crashes.
+See RUNTIME-CHECK.json for exact in-game coverage and remaining checks. File validation does not confirm that every venue has been inspected in game.

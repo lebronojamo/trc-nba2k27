@@ -1,12 +1,38 @@
 {
-  "coverage": "Offline CLE at LAL, regular modern Play Now, OBSERVE mode, home controller assigned. Original centre mark, wood, paint, sponsor lettering and reflections rendered; TRC scoreboard remained visible through tipoff and first-quarter play to 6:25. No crash observed. Small floor badge lettering was too distant to verify. Other venues, native event activation, auto-skip, fatigue setting and all scoring animation types were not revalidated in this check. No settings were changed. Test installation restored afterward.",
-  "priorInstallationRestored": true,
-  "status": "PASS_WITH_LIMITED_COVERAGE",
-  "runtimeSmokeTestPassed": true,
-  "settingsChanged": false,
-  "runtimeValidated": false,
+  "priorPilots": [
+    "Lakers Finals native trophy decals and sponsor removal",
+    "Lakers Cup 2025 forced floor and sponsor removal"
+  ],
+  "runtimeValidated": true,
+  "fileChecks": {
+    "managerCourtChecks": 56,
+    "coreFilesByteIdentical": 12,
+    "updateWorkflowChecks": 11,
+    "privateScriptRejectionChecks": 6,
+    "modernFloorPaths": 103,
+    "betaAndRemovalChecks": 23,
+    "modernTeams": 30,
+    "eventVariantsRebuiltAndHashMatched": 90
+  },
+  "status": "LIMITED_RUNTIME_CHECK_PASSED",
+  "coverage": "Boston Finals scale correction observed through first-quarter play and accepted visually by the user; prior Lakers Finals and Cup 2025 pilots. Other venues have file/artwork checks, not individual runtime certification.",
+  "limitations": [
+    "No individual runtime check of every venue or variant",
+    "No new full-game, universal crash-free or frame-time certification",
+    "Scoreboard and native skip payloads are unchanged from the preceding beta"
+  ],
+  "currentCandidate": {
+    "style": "force-finals",
+    "centreScaleCorrected": true,
+    "team": "Boston",
+    "crashObserved": false,
+    "scoreboardVisible": true,
+    "userVisualAcceptance": "no need it looks fine",
+    "observed": "Tipoff through first quarter 5:47"
+  },
+  "releaseReady": true,
   "allCourtsRuntimeTested": false,
-  "evidence": "Lakers-live-check.jpg",
-  "allFloorLogosRuntimeConfirmed": false,
-  "date": "2026-11-30"
+  "settingsChanged": false,
+  "releaseChannel": "beta",
+  "checkedUtc": "2026-11-30T11:18:45.6099870Z"
 }

@@ -16,6 +16,12 @@ function Read-TrcCourtCatalog([string]$Bundle){
   }
  }
  $styles=@{}
+ $retired=@{}
+ foreach($id in @($index.retiredCourts)){
+  if(!$id){continue}
+  if($id -cnotmatch '^\d{3}$' -or $ids.ContainsKey($id) -or $retired.ContainsKey($id)){throw 'Invalid retired court identity'}
+  $retired[$id]=$true
+ }
  foreach($style in $index.styles){if($style.id -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or $styles.ContainsKey($style.id)){throw 'Invalid court style'};$styles[$style.id]=$true}
  if($index.styleMigrations){foreach($migration in $index.styleMigrations.GetEnumerator()){
   if($migration.Key -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or $styles.ContainsKey($migration.Key) -or !$styles.ContainsKey($migration.Value)){throw 'Invalid court style migration'}
@@ -30,6 +36,9 @@ function Add-TrcSelectedCourts([string]$Bundle,$Catalog,$Selection){
  if($index.exeSHA256 -ne $Catalog.exeSHA256){throw 'Court and loader build mismatch'}
  $normalized=@{}
  foreach($entry in $Selection.GetEnumerator()){
+  # A declared retired venue returns to its saved original through the same
+  # install transaction; unrelated missing selections still fail closed.
+  if($entry.Key -cin @($index.retiredCourts)){continue}
   $styleId=$entry.Value
   if($index.styleMigrations -and $index.styleMigrations.ContainsKey($styleId)){$styleId=$index.styleMigrations[$styleId]}
   $court=@($index.courts|Where-Object id -CEQ $entry.Key)
@@ -48,6 +57,20 @@ function Add-TrcSelectedCourts([string]$Bundle,$Catalog,$Selection){
  }
  return $normalized
 }
+function Get-TrcCourtTargets($Index,[string]$Court='all'){
+ if($Court -eq 'all'){return @($Index.courts.id)}
+ if($Court -eq 'nba'){return @($Index.courts|Where-Object {$_.id -notin @('030','032')}|ForEach-Object id)}
+ return @($Index.courts|Where-Object id -CEQ $Court|ForEach-Object id)
+}
+function Get-TrcCourtStyles($Index,[string]$Court='all'){
+ $targets=@(Get-TrcCourtTargets $Index $Court)
+ if(!$targets.Count){return @()}
+ return @($Index.styles|Where-Object {
+  $style=$_;$available=$true
+  foreach($id in $targets){if(!$Index.variants[$style.id][$id]){$available=$false;break}}
+  $available
+ })
+}
 function Set-TrcCourts([string]$Root,[string]$Bundle,[string]$Style,[string]$Court='all'){
  # Hold the same lock across selection read and the complete install transaction.
  $courtGameRoot=$Root;$courtBundlePath=$Bundle;$requestedStyle=$Style;$requestedCourt=$Court
@@ -57,9 +80,10 @@ function Set-TrcCourts([string]$Root,[string]$Bundle,[string]$Style,[string]$Cou
   if(!$installed -or $installed.status -notin @('installed-observation','installed-autoskip')){throw 'Click Install all or Scoreboard only before applying courts'}
   $index=Read-TrcCourtCatalog $courtBundlePath;if(!$index){throw 'Court collection is not included in this build'}
   $selection=@{};if($installed.courts){foreach($entry in $installed.courts.GetEnumerator()){$selection[$entry.Key]=$entry.Value}}
-  $targets=if($requestedCourt -eq 'all'){@($index.courts.id)}else{@($index.courts|Where-Object id -CEQ $requestedCourt|ForEach-Object id)}
+  $targets=@(Get-TrcCourtTargets $index $requestedCourt)
   if(!$targets.Count){throw 'Unknown court'}
   if($requestedStyle -ne 'stock' -and !@($index.styles|Where-Object id -CEQ $requestedStyle).Count){throw 'Unknown court style'}
+  if($requestedStyle -ne 'stock' -and !@(Get-TrcCourtStyles $index $requestedCourt|Where-Object id -CEQ $requestedStyle).Count){throw 'That court variant is not available for every selected venue. Choose an individual team or another variant.'}
   foreach($target in $targets){if($requestedStyle -eq 'stock'){$selection.Remove($target)}else{$selection[$target]=$requestedStyle}}
   $mode=if($installed.status -eq 'installed-observation'){'OBSERVE'}else{'AUTOSKIP'}
   Install-TrcAll $courtGameRoot $courtBundlePath $mode -CourtSelection $selection

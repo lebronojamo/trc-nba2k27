@@ -27,21 +27,33 @@ function Invoke-UiAction([scriptblock]$Action){
 }
 $buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore NBA2K','Beta test','Remove beta')
 for($i=0;$i -lt $names.Count;$i++){$button=[Windows.Forms.Button]::new();$button.Text=$names[$i];$button.Location=[Drawing.Point]::new((24+($i%3)*260),(150+[math]::Floor($i/3)*43));$button.Size=[Drawing.Size]::new(253,38);$buttons+=$button;$form.Controls.Add($button)}
-$courtGroup=[Windows.Forms.GroupBox]::new();$courtGroup.Text='Original NBA courts with TRC logos - apply before starting 2K';$courtGroup.Location=[Drawing.Point]::new(24,288);$courtGroup.Size=[Drawing.Size]::new(775,205);$form.Controls.Add($courtGroup)
+$courtGroup=[Windows.Forms.GroupBox]::new();$courtGroup.Text='Modern NBA courts - apply before starting 2K';$courtGroup.Location=[Drawing.Point]::new(24,288);$courtGroup.Size=[Drawing.Size]::new(775,205);$form.Controls.Add($courtGroup)
 $courtScope=[Windows.Forms.ComboBox]::new();$courtScope.DropDownStyle='DropDownList';$courtScope.DisplayMember='name';$courtScope.Location=[Drawing.Point]::new(15,32);$courtScope.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtScope)
 $courtStyle=[Windows.Forms.ComboBox]::new();$courtStyle.DropDownStyle='DropDownList';$courtStyle.DisplayMember='name';$courtStyle.Location=[Drawing.Point]::new(15,74);$courtStyle.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtStyle)
-$courtPreview=[Windows.Forms.PictureBox]::new();$courtPreview.SizeMode='Zoom';$courtPreview.BackColor=[Drawing.Color]::FromArgb(24,35,44);$courtPreview.Location=[Drawing.Point]::new(530,28);$courtPreview.Size=[Drawing.Size]::new(230,160);$courtGroup.Controls.Add($courtPreview)
+$courtPreview=[Windows.Forms.PictureBox]::new();$courtPreview.Visible=$false
+$courtExplanation=[Windows.Forms.Label]::new();$courtExplanation.Location=[Drawing.Point]::new(335,32);$courtExplanation.Size=[Drawing.Size]::new(420,115);$courtExplanation.Text='Choose a venue and court design. Apply with 2K closed.';$courtGroup.Controls.Add($courtExplanation)
 $courtNote=[Windows.Forms.Label]::new();$courtNote.Location=[Drawing.Point]::new(15,160);$courtNote.Size=[Drawing.Size]::new(500,35);$courtNote.Text='Home and native special variants. 2K selects the event court.';$courtGroup.Controls.Add($courtNote)
 $applyCourts=[Windows.Forms.Button]::new();$applyCourts.Text='Apply courts';$applyCourts.Location=[Drawing.Point]::new(15,116);$applyCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($applyCourts)
 $restoreCourts=[Windows.Forms.Button]::new();$restoreCourts.Text='Restore courts';$restoreCourts.Location=[Drawing.Point]::new(165,116);$restoreCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($restoreCourts)
 $buttons+=@($applyCourts,$restoreCourts)
-$courtScope.Items.Add([TrcCourtChoice]::new('all','All modern venues'))|Out-Null;$courtScope.SelectedIndex=0
-try{$courtCatalog=Read-TrcCourtCatalog $bundle;if($courtCatalog){foreach($entry in $courtCatalog.courts|Sort-Object name){$courtScope.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null};foreach($entry in $courtCatalog.styles){$courtStyle.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null}}else{$courtNote.Text='Court collection is not included in this build.'}}catch{$courtNote.Text='Court collection could not be verified.';$log.AppendText("`r`n$($_.Exception.Message)")}
+$courtScope.Items.Add([TrcCourtChoice]::new('nba','All NBA team venues'))|Out-Null
+$courtScope.SelectedIndex=0
+try{$courtCatalog=Read-TrcCourtCatalog $bundle;if($courtCatalog){foreach($entry in $courtCatalog.courts|Sort-Object name){$courtScope.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null}}else{$courtNote.Text='Court collection is not included in this build.'}}catch{$courtNote.Text='Court collection could not be verified.';$log.AppendText("`r`n$($_.Exception.Message)")}
+function Refresh-CourtStyles {
+ $prior=if($courtStyle.SelectedItem){$courtStyle.SelectedItem.id}else{'authentic'}
+ $courtStyle.Items.Clear()
+ if($courtCatalog -and $courtScope.SelectedItem){foreach($entry in Get-TrcCourtStyles $courtCatalog $courtScope.SelectedItem.id){$courtStyle.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null}}
+ for($n=0;$n -lt $courtStyle.Items.Count;$n++){if($courtStyle.Items[$n].id -eq $prior){$courtStyle.SelectedIndex=$n;break}}
+ if($courtStyle.SelectedIndex -lt 0 -and $courtStyle.Items.Count){$courtStyle.SelectedIndex=0}
+}
+$courtScope.Add_SelectedIndexChanged({Refresh-CourtStyles})
 $courtStyle.Add_SelectedIndexChanged({
- if($courtPreview.Image){$courtPreview.Image.Dispose();$courtPreview.Image=$null}
- if($courtStyle.SelectedItem){$preview=Get-TrcPath $bundle ('courts/previews/'+$courtStyle.SelectedItem.id+'.png');if(Test-Path -LiteralPath $preview){$sourceImage=[Drawing.Image]::FromFile($preview);try{$courtPreview.Image=[Drawing.Bitmap]::new($sourceImage)}finally{$sourceImage.Dispose()}}}
+ if($courtStyle.SelectedItem){
+  $courtExplanation.Text=if($courtStyle.SelectedItem.id -like 'force-*'){"$($courtStyle.SelectedItem.name)`r`n`r`nUse each selected home team's design in its modern floor slots. Apply Automatic to let 2K choose again."}else{'Automatic: 2K chooses the home team court and event variant, with TRC league logos.'}
+  $courtNote.Text='Only designs available for every selected venue are listed.'
+ }
 })
-if($courtStyle.Items.Count){$courtStyle.SelectedIndex=0}
+Refresh-CourtStyles
 if(!$courtCatalog){$courtGroup.Visible=$false;$form.MinimumSize=[Drawing.Size]::new(840,613);$form.Size=$form.MinimumSize;$log.Location=[Drawing.Point]::new(24,288);$log.Size=[Drawing.Size]::new(775,265)}
 function Start-CourtAction([string]$SelectedStyle){
  try{
@@ -113,5 +125,5 @@ $buttons[5].Add_Click({Invoke-UiAction {
  if($report.remainingPotentialOverrides.Count){$log.AppendText("Potential mod files still present ($($report.remainingPotentialOverrides.Count)); preserved for review:`r`n"+(@($report.remainingPotentialOverrides|Select-Object -First 20)-join "`r`n")+"`r`n")}
  else{$log.AppendText("No files found in the checked mod folders or common loader locations. This is not proof that every game file is stock.`r`n")}
 }})
-if($ValidateOnly){if($courtScope.Text -ne 'All modern venues'){throw 'Court scope label missing'};if($courtCatalog -and ($courtStyle.Items.Count -ne $courtCatalog.styles.Count -or [string]::IsNullOrWhiteSpace($courtStyle.Text))){throw 'Court styles not displayed'};Write-Output ("Court selectors: $($courtScope.Text) / $($courtStyle.Text); $($courtScope.Items.Count) scopes, $($courtStyle.Items.Count) styles" );if($buttons.Count -ne 10){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();if($courtPreview.Image){$courtPreview.Image.Dispose()};$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
+if($ValidateOnly){if($courtScope.Text -ne 'All NBA team venues'){throw 'Court scope label missing'};if($courtCatalog -and ($courtStyle.Items.Count -ne @(Get-TrcCourtStyles $courtCatalog $courtScope.SelectedItem.id).Count -or [string]::IsNullOrWhiteSpace($courtStyle.Text))){throw 'Court styles not displayed'};Write-Output ("Court selectors: $($courtScope.Text) / $($courtStyle.Text); $($courtScope.Items.Count) scopes, $($courtStyle.Items.Count) styles" );if($buttons.Count -ne 10){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();if($courtPreview.Image){$courtPreview.Image.Dispose()};$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
 [void]$form.ShowDialog();$form.Dispose()

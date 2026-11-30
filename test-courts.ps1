@@ -99,6 +99,41 @@ Reject {Read-TrcCourtCatalog $bundle} 'Missing migration target accepted'
 $courtIndex.styleMigrations['city']='authentic';$courtIndex.styleMigrations['authentic']='authentic';SaveCatalogs
 Reject {Read-TrcCourtCatalog $bundle} 'Active style migration collision accepted'
 $courtIndex.styleMigrations.Remove('authentic');SaveCatalogs
+# Force one source into every known slot for the same home venue. A variant
+# offered for one venue must not be selectable for an unsupported group.
+$courtIndex.styles+=@{id='force-regular';name='Regular - forced'}
+$forcedAsset=$courtIndex.variants.authentic['000']['mods/levels/arena_000_int_floor.iff']
+$courtIndex.variants['force-regular']=@{'000'=@{}}
+foreach($p in $courtIndex.courts[0].paths){$courtIndex.variants['force-regular']['000'][$p]=$forcedAsset}
+SaveCatalogs
+Check (@(Get-TrcCourtStyles $courtIndex '000'|Where-Object id -EQ 'force-regular').Count -eq 1) 'Supported forced variant hidden'
+Check (@(Get-TrcCourtStyles $courtIndex 'all'|Where-Object id -EQ 'force-regular').Count -eq 0) 'Unsupported group offered forced variant'
+Check (@(Get-TrcCourtStyles $courtIndex '999').Count -eq 0) 'Unknown scope returned styles'
+$forceBefore=(Read-TrcInstallation $second).transaction
+Reject {Set-TrcCourts $second $bundle force-regular all} 'Partial venue support accepted for all venues'
+Check ((Read-TrcInstallation $second).transaction -eq $forceBefore) 'Unsupported forced selection changed journal'
+Set-TrcCourts $second $bundle force-regular 000|Out-Null
+foreach($p in $courtIndex.courts[0].paths){Check ((Get-TrcHash (Get-TrcPath $second $p)) -eq $forcedAsset.sha256) 'Forced court did not cover every venue slot'}
+Install-TrcAll $second $bundle OBSERVE|Out-Null
+Check ((Read-TrcInstallation $second).courts['000'] -eq 'force-regular') 'Update lost forced variant'
+Set-TrcCourts $second $bundle authentic 000|Out-Null
+Check ((Get-TrcHash (Get-TrcPath $second 'mods/levels/floor_000cup2026_int_floor.iff')) -eq $courtIndex.variants.authentic['000']['mods/levels/floor_000cup2026_int_floor.iff'].sha256) 'Automatic did not restore native Cup source'
+Check ((Read-TrcInstallation $second).status -eq 'installed-observation') 'Forced court changed skip mode'
+$scopeIndex=@{courts=@(@{id='000'},@{id='030'},@{id='032'})}
+Check ((@(Get-TrcCourtTargets $scopeIndex nba) -join ',') -eq '000') 'NBA scope included All-Star venues'
+$courtIndex.retiredCourts=@('001')
+$courtIndex.courts=@($courtIndex.courts|Where-Object id -NE '001')
+foreach($variants in $courtIndex.variants.Values){$variants.Remove('001')};SaveCatalogs
+Install-TrcAll $second $bundle OBSERVE|Out-Null
+Check (!(Read-TrcInstallation $second).courts.ContainsKey('001')) 'Retired venue stayed selected'
+Check (!(Test-Path (Get-TrcPath $second 'mods/levels/arena_001_int_floor.iff'))) 'Retired venue override was not restored'
+Check ((Read-TrcInstallation $second).courts['000'] -eq 'authentic') 'Retiring a venue lost modern selection'
+Check ((Read-TrcInstallation $second).status -eq 'installed-observation') 'Retiring venue changed skip mode'
+$courtIndex.retiredCourts=@('000');SaveCatalogs
+Reject {Read-TrcCourtCatalog $bundle} 'Active and retired court collision accepted'
+$courtIndex.retiredCourts=@('001','001');SaveCatalogs
+Reject {Read-TrcCourtCatalog $bundle} 'Duplicate retired venue accepted'
+$courtIndex.retiredCourts=@('001');SaveCatalogs
 Restore-Trc $second|Out-Null
 @{status='PASS';checks=$checks;fixture=$fixture}|ConvertTo-Json|Set-Content (Join-Path $PSScriptRoot 'build/court-manager-tests.json')
 "PASS: $checks court installation, switching and restoration checks"
