@@ -1,0 +1,12 @@
+[
+ {"id":"signature","name":"Signature Home","label":"THE RUSSELL CUP","accent":"#C9222A","ink":"#092E48","wood":[1,0.99,0.97]},
+ {"id":"finals","name":"TRC Finals","label":"FINALS","accent":"#C8A76A","ink":"#102739","wood":[1,0.97,0.91]},
+ {"id":"playoffs","name":"TRC Playoffs","label":"PLAYOFFS","accent":"#DAE3EA","ink":"#102C42","wood":[0.98,0.99,1]},
+ {"id":"rivalry","name":"Rivalry Night","label":"RIVALRY NIGHT","accent":"#E34B40","ink":"#17232D","wood":[0.96,0.91,0.86]},
+ {"id":"cup","name":"TRC Cup","label":"CUP NIGHT","accent":"#EDB83D","ink":"#0A3646","wood":[0.88,0.96,0.98]},
+ {"id":"allstar","name":"TRC All-Star","label":"ALL-STAR","accent":"#DF65BB","ink":"#17294E","wood":[0.96,0.94,1]},
+ {"id":"heritage","name":"Heritage Edition","label":"THE RUSSELL CUP","accent":"#B8874C","ink":"#4B3024","wood":[1,0.93,0.78]},
+ {"id":"city","name":"City Edition","label":"OUR CITY. OUR COURT.","accent":"#68CCC8","ink":"#112F38","wood":[0.91,0.98,0.99]},
+ {"id":"champions","name":"Champions Edition","label":"HOME OF CHAMPIONS","accent":"#D9B96D","ink":"#18272C","wood":[1,0.96,0.84]},
+ {"id":"showcase","name":"Neutral Showcase","label":"TRC SHOWCASE","accent":"#D7373D","ink":"#082E49","wood":[0.97,0.98,1]}
+]
