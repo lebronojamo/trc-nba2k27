@@ -1,20 +1,23 @@
 param([switch]$ValidateOnly,[string]$ManagerHome=$PSScriptRoot)
 $ErrorActionPreference='Stop'
-. (Join-Path $PSScriptRoot 'manager-install.ps1')
-$version='v17.0.1'
-if(Test-Path (Join-Path $PSScriptRoot 'release.json')){$version=(Get-Content (Join-Path $PSScriptRoot 'release.json') -Raw|ConvertFrom-Json).version}
+. (Join-Path $PSScriptRoot 'manager-update.ps1')
+$version='v17.0.2'
+$candidateBuild=$false
+if(Test-Path (Join-Path $PSScriptRoot 'release.json')){$releaseInfo=Get-Content (Join-Path $PSScriptRoot 'release.json') -Raw|ConvertFrom-Json;$version=$releaseInfo.version;$candidateBuild=[bool]$releaseInfo.candidate}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Add-Type 'public sealed class TrcCourtChoice { public string id {get;set;} public string name {get;set;} public TrcCourtChoice(string id,string name){this.id=id;this.name=name;} public override string ToString(){return name;} }'
 [Windows.Forms.Application]::EnableVisualStyles()
-$form=[Windows.Forms.Form]::new();$form.Text="TRC Manager - $version";$form.Size=[Drawing.Size]::new(840,580);$form.StartPosition='CenterScreen';$form.MinimumSize=$form.Size
+$form=[Windows.Forms.Form]::new();$form.Text="TRC Manager - $version";$form.Size=[Drawing.Size]::new(840,833);$form.StartPosition='CenterScreen';$form.MinimumSize=$form.Size
 $form.Font=[Drawing.Font]::new('Segoe UI',10)
+if($candidateBuild){$form.Text+=' - beta test build'}
 $title=[Windows.Forms.Label]::new();$title.Text='TRC scoreboard and presentation controls';$title.Location=[Drawing.Point]::new(24,20);$title.Size=[Drawing.Size]::new(770,30);$title.Font=[Drawing.Font]::new('Segoe UI',15,[Drawing.FontStyle]::Bold);$form.Controls.Add($title)
 $intro=[Windows.Forms.Label]::new();$intro.Text='HD scoreboard and shortened breaks. Custom transition screens removed. Install with the game closed.';$intro.Location=[Drawing.Point]::new(24,60);$intro.Size=[Drawing.Size]::new(770,35);$form.Controls.Add($intro)
 $path=[Windows.Forms.TextBox]::new();$path.Text='C:\Program Files (x86)\Steam\steamapps\common\NBA 2K27';$path.Location=[Drawing.Point]::new(24,105);$path.Size=[Drawing.Size]::new(640,28);$form.Controls.Add($path)
 $browse=[Windows.Forms.Button]::new();$browse.Text='Choose folder';$browse.Location=[Drawing.Point]::new(675,103);$browse.Size=[Drawing.Size]::new(125,32);$form.Controls.Add($browse)
 $browse.Add_Click({$dialog=[Windows.Forms.FolderBrowserDialog]::new();$dialog.Description='Choose the NBA 2K27 installation folder';if($dialog.ShowDialog() -eq 'OK'){$path.Text=$dialog.SelectedPath};$dialog.Dispose()})
-$log=[Windows.Forms.TextBox]::new();$log.Multiline=$true;$log.ReadOnly=$true;$log.ScrollBars='Vertical';$log.Location=[Drawing.Point]::new(24,245);$log.Size=[Drawing.Size]::new(775,265);$log.Anchor='Top,Bottom,Left,Right';$form.Controls.Add($log)
-$log.Text="Core 28 styling, HD 1/2/3-point animations, restored fonts and native call details.`r`n`r`nInstall all installs the scoreboard and enables auto-skip together. Update software downloads the latest public GitHub release and updates an installed mod while preserving its mode. Close 2K before either action.`r`n`r`nUse the official offline launch option and fatigue OFF. Sliders and game speed are not changed. Free-throw waits can still occur. Custom transition screens are removed.`r`n`r`nUse this manager on its own; do not apply Sigil packs alongside it. Restore NBA2K returns the files from before TRC was installed."
+$log=[Windows.Forms.TextBox]::new();$log.Multiline=$true;$log.ReadOnly=$true;$log.ScrollBars='Vertical';$log.Location=[Drawing.Point]::new(24,508);$log.Size=[Drawing.Size]::new(775,265);$log.Anchor='Top,Bottom,Left,Right';$form.Controls.Add($log)
+$log.Text="Core 28 styling, HD 1/2/3-point animations, restored fonts and native call details.`r`n`r`nInstall all installs the scoreboard and enables auto-skip together. Update software downloads the latest stable GitHub release and updates an installed mod while preserving its mode. Beta test unlocks unstable releases with a code. Remove beta returns to stable and removes beta courts. Close 2K before updating.`r`n`r`nUse the official offline launch option and fatigue OFF. Sliders and game speed are not changed. Free-throw waits can still occur. Custom transition screens are removed.`r`n`r`nUse this manager on its own; do not apply Sigil packs alongside it. Restore NBA2K returns the files from before TRC was installed."
 if(Test-Path (Join-Path $ManagerHome 'settings.json')){try{$path.Text=(Get-Content (Join-Path $ManagerHome 'settings.json') -Raw|ConvertFrom-Json).gameRoot}catch{}}
 if(Test-Path (Join-Path $ManagerHome 'last-update.json')){try{$log.AppendText("`r`n`r`n"+(Get-Content (Join-Path $ManagerHome 'last-update.json') -Raw|ConvertFrom-Json).message)}catch{}}
 $bundle=Join-Path $PSScriptRoot 'bundle'
@@ -22,30 +25,75 @@ function Invoke-UiAction([scriptblock]$Action){
  $form.UseWaitCursor=$true;$buttons|ForEach-Object{$_.Enabled=$false}
  try{& $Action}catch{$log.AppendText("`r`nStopped: $($_.Exception.Message)`r`n")}finally{$buttons|ForEach-Object{$_.Enabled=$true};$form.UseWaitCursor=$false}
 }
-$buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore NBA2K')
+$buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore NBA2K','Beta test','Remove beta')
 for($i=0;$i -lt $names.Count;$i++){$button=[Windows.Forms.Button]::new();$button.Text=$names[$i];$button.Location=[Drawing.Point]::new((24+($i%3)*260),(150+[math]::Floor($i/3)*43));$button.Size=[Drawing.Size]::new(253,38);$buttons+=$button;$form.Controls.Add($button)}
-function Save-UiSettings {Write-TrcAtomic $ManagerHome 'settings.json' ([Text.Encoding]::UTF8.GetBytes((@{gameRoot=$path.Text}|ConvertTo-Json)))}
-$buttons[0].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle|Out-Null;Save-UiSettings;$log.AppendText("`r`nInstalled scoreboard and enabled auto-skip. Ready for the next offline game start.`r`n")}})
-$script:updateProcess=$null;$script:updateResult=$null
-$timer=[Windows.Forms.Timer]::new();$timer.Interval=500
-$buttons[1].Add_Click({
+$courtGroup=[Windows.Forms.GroupBox]::new();$courtGroup.Text='Original NBA courts with TRC logos - apply before starting 2K';$courtGroup.Location=[Drawing.Point]::new(24,288);$courtGroup.Size=[Drawing.Size]::new(775,205);$form.Controls.Add($courtGroup)
+$courtScope=[Windows.Forms.ComboBox]::new();$courtScope.DropDownStyle='DropDownList';$courtScope.DisplayMember='name';$courtScope.Location=[Drawing.Point]::new(15,32);$courtScope.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtScope)
+$courtStyle=[Windows.Forms.ComboBox]::new();$courtStyle.DropDownStyle='DropDownList';$courtStyle.DisplayMember='name';$courtStyle.Location=[Drawing.Point]::new(15,74);$courtStyle.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtStyle)
+$courtPreview=[Windows.Forms.PictureBox]::new();$courtPreview.SizeMode='Zoom';$courtPreview.BackColor=[Drawing.Color]::FromArgb(24,35,44);$courtPreview.Location=[Drawing.Point]::new(530,28);$courtPreview.Size=[Drawing.Size]::new(230,160);$courtGroup.Controls.Add($courtPreview)
+$courtNote=[Windows.Forms.Label]::new();$courtNote.Location=[Drawing.Point]::new(15,160);$courtNote.Size=[Drawing.Size]::new(500,35);$courtNote.Text='Home and native special variants. 2K selects the event court.';$courtGroup.Controls.Add($courtNote)
+$applyCourts=[Windows.Forms.Button]::new();$applyCourts.Text='Apply courts';$applyCourts.Location=[Drawing.Point]::new(15,116);$applyCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($applyCourts)
+$restoreCourts=[Windows.Forms.Button]::new();$restoreCourts.Text='Restore courts';$restoreCourts.Location=[Drawing.Point]::new(165,116);$restoreCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($restoreCourts)
+$buttons+=@($applyCourts,$restoreCourts)
+$courtScope.Items.Add([TrcCourtChoice]::new('all','All modern venues'))|Out-Null;$courtScope.SelectedIndex=0
+try{$courtCatalog=Read-TrcCourtCatalog $bundle;if($courtCatalog){foreach($entry in $courtCatalog.courts|Sort-Object name){$courtScope.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null};foreach($entry in $courtCatalog.styles){$courtStyle.Items.Add([TrcCourtChoice]::new($entry.id,$entry.name))|Out-Null}}else{$courtNote.Text='Court collection is not included in this build.'}}catch{$courtNote.Text='Court collection could not be verified.';$log.AppendText("`r`n$($_.Exception.Message)")}
+$courtStyle.Add_SelectedIndexChanged({
+ if($courtPreview.Image){$courtPreview.Image.Dispose();$courtPreview.Image=$null}
+ if($courtStyle.SelectedItem){$preview=Get-TrcPath $bundle ('courts/previews/'+$courtStyle.SelectedItem.id+'.png');if(Test-Path -LiteralPath $preview){$sourceImage=[Drawing.Image]::FromFile($preview);try{$courtPreview.Image=[Drawing.Bitmap]::new($sourceImage)}finally{$sourceImage.Dispose()}}}
+})
+if($courtStyle.Items.Count){$courtStyle.SelectedIndex=0}
+if(!$courtCatalog){$courtGroup.Visible=$false;$form.MinimumSize=[Drawing.Size]::new(840,613);$form.Size=$form.MinimumSize;$log.Location=[Drawing.Point]::new(24,288);$log.Size=[Drawing.Size]::new(775,265)}
+function Start-CourtAction([string]$SelectedStyle){
  try{
   Assert-TrcClosed;Save-UiSettings
   $script:updateResult='update-results/'+[Guid]::NewGuid().ToString('N')+'.json'
   $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=Join-Path $PSScriptRoot 'runtime/pwsh.exe';$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
-  foreach($arg in @('-NoLogo','-NoProfile','-File',(Join-Path $PSScriptRoot 'update-worker.ps1'),'-ManagerHome',$ManagerHome,'-Root',$path.Text,'-Current',$version,'-Result',$script:updateResult)){$psi.ArgumentList.Add($arg)}
+  foreach($arg in @('-NoLogo','-NoProfile','-File',(Join-Path $PSScriptRoot 'court-worker.ps1'),'-Root',$path.Text,'-Bundle',$bundle,'-Style',$SelectedStyle,'-Court',$courtScope.SelectedItem.id,'-ManagerHome',$ManagerHome,'-Result',$script:updateResult)){$psi.ArgumentList.Add($arg)}
   $script:updateProcess=[Diagnostics.Process]::Start($psi)
-  $buttons|ForEach-Object{$_.Enabled=$false};$browse.Enabled=$false;$path.Enabled=$false
-  $log.AppendText("`r`nChecking GitHub and downloading/verifying any newer release. This can take a few minutes...`r`n");$timer.Start()
- }catch{$log.AppendText("`r`nUpdate stopped: $($_.Exception.Message)`r`n")}
+  $buttons|ForEach-Object{$_.Enabled=$false};$browse.Enabled=$false;$path.Enabled=$false;$courtScope.Enabled=$false;$courtStyle.Enabled=$false
+  $courtNote.Text='Preparing and verifying selected courts. Please keep 2K closed.'
+  $log.AppendText("`r`n$($courtNote.Text) The first application can take a few minutes.`r`n");$timer.Start()
+ }catch{$log.AppendText("`r`nCourt change stopped: $($_.Exception.Message)`r`n")}
+}
+$applyCourts.Add_Click({if($courtStyle.SelectedItem){Start-CourtAction $courtStyle.SelectedItem.id}else{$log.AppendText("`r`nNo court styles are available.`r`n")}})
+$restoreCourts.Add_Click({Start-CourtAction stock})
+function Save-UiSettings {Write-TrcAtomic $ManagerHome 'settings.json' ([Text.Encoding]::UTF8.GetBytes((@{gameRoot=$path.Text}|ConvertTo-Json)))}
+$buttons[0].Add_Click({Invoke-UiAction {Install-TrcAll $path.Text $bundle|Out-Null;Save-UiSettings;$log.AppendText("`r`nInstalled scoreboard and enabled auto-skip. Ready for the next offline game start.`r`n")}})
+$script:updateProcess=$null;$script:updateResult=$null
+$timer=[Windows.Forms.Timer]::new();$timer.Interval=500
+function Start-SoftwareUpdate([ValidateSet('Stable','Beta','RemoveBeta')][string]$Channel='Stable',[string]$BetaCode=''){
+ try{
+  if($Channel -eq 'Beta' -and !(Test-TrcBetaCode $BetaCode)){throw 'Incorrect beta access code'}
+  Assert-TrcClosed;Save-UiSettings
+  $script:updateResult='update-results/'+[Guid]::NewGuid().ToString('N')+'.json'
+  $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=Join-Path $PSScriptRoot 'runtime/pwsh.exe';$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
+  foreach($arg in @('-NoLogo','-NoProfile','-File',(Join-Path $PSScriptRoot 'update-worker.ps1'),'-ManagerHome',$ManagerHome,'-Root',$path.Text,'-Current',$version,'-Result',$script:updateResult,'-Channel',$Channel)){$psi.ArgumentList.Add($arg)}
+  $psi.RedirectStandardInput=($Channel -eq 'Beta')
+  $script:updateProcess=[Diagnostics.Process]::Start($psi)
+  if($Channel -eq 'Beta'){$script:updateProcess.StandardInput.Write($BetaCode);$script:updateProcess.StandardInput.Close()}
+  $buttons|ForEach-Object{$_.Enabled=$false};$browse.Enabled=$false;$path.Enabled=$false;$courtScope.Enabled=$false;$courtStyle.Enabled=$false
+  $log.AppendText("`r`nChecking GitHub ($Channel) and downloading/verifying the selected release. This can take a few minutes...`r`n");$timer.Start()
+ }catch{$log.AppendText("`r`nUpdate stopped: $($_.Exception.Message)`r`n")}finally{$BetaCode=$null}
+}
+$buttons[1].Add_Click({Start-SoftwareUpdate Stable})
+$buttons[6].Add_Click({
+ $dialog=[Windows.Forms.Form]::new();$dialog.Text='Beta test access';$dialog.ClientSize=[Drawing.Size]::new(420,170);$dialog.StartPosition='CenterParent';$dialog.FormBorderStyle='FixedDialog';$dialog.MaximizeBox=$false;$dialog.MinimizeBox=$false
+ $label=[Windows.Forms.Label]::new();$label.Text='Unstable releases may have bugs. Enter the beta code.';$label.Location=[Drawing.Point]::new(15,15);$label.Size=[Drawing.Size]::new(390,40);$dialog.Controls.Add($label)
+ $entry=[Windows.Forms.TextBox]::new();$entry.UseSystemPasswordChar=$true;$entry.Location=[Drawing.Point]::new(15,65);$entry.Size=[Drawing.Size]::new(390,25);$dialog.Controls.Add($entry)
+ $unlock=[Windows.Forms.Button]::new();$unlock.Text='Continue';$unlock.Location=[Drawing.Point]::new(195,115);$unlock.DialogResult='OK';$dialog.Controls.Add($unlock)
+ $cancel=[Windows.Forms.Button]::new();$cancel.Text='Cancel';$cancel.Location=[Drawing.Point]::new(290,115);$cancel.DialogResult='Cancel';$dialog.Controls.Add($cancel);$dialog.AcceptButton=$unlock;$dialog.CancelButton=$cancel
+ try{if($dialog.ShowDialog($form) -eq 'OK'){if(Test-TrcBetaCode $entry.Text){Start-SoftwareUpdate Beta $entry.Text}else{$log.AppendText("`r`nIncorrect beta access code. Nothing changed.`r`n")}}}finally{$entry.Clear();$dialog.Dispose()}
 })
+$buttons[7].Add_Click({Start-SoftwareUpdate RemoveBeta})
 $timer.Add_Tick({
  if($script:updateProcess -and $script:updateProcess.HasExited){
   $timer.Stop();$script:updateProcess.Dispose();$script:updateProcess=$null
-  $buttons|ForEach-Object{$_.Enabled=$true};$browse.Enabled=$true;$path.Enabled=$true
+  $buttons|ForEach-Object{$_.Enabled=$true};$browse.Enabled=$true;$path.Enabled=$true;$courtScope.Enabled=$true;$courtStyle.Enabled=$true
   try{
    $r=Get-Content -LiteralPath (Get-TrcPath $ManagerHome $script:updateResult) -Raw|ConvertFrom-Json
    $log.AppendText("`r`n$($r.message)`r`n")
+   if($r.status -eq 'courts-applied'){$courtNote.Text="Court change complete. $($r.selectedVenues) venues have custom courts."}
+   if($r.status -eq 'error'){$courtNote.Text='Operation stopped. See details below.'}
    if($r.status -in @('updated','software-only')){
     $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=Join-Path $ManagerHome 'TRC Manager.exe';$psi.UseShellExecute=$false
     [Diagnostics.Process]::Start($psi)|Out-Null;$form.Close()
@@ -65,5 +113,5 @@ $buttons[5].Add_Click({Invoke-UiAction {
  if($report.remainingPotentialOverrides.Count){$log.AppendText("Potential mod files still present ($($report.remainingPotentialOverrides.Count)); preserved for review:`r`n"+(@($report.remainingPotentialOverrides|Select-Object -First 20)-join "`r`n")+"`r`n")}
  else{$log.AppendText("No files found in the checked mod folders or common loader locations. This is not proof that every game file is stock.`r`n")}
 }})
-if($ValidateOnly){if($buttons.Count -ne 6){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
+if($ValidateOnly){if($courtScope.Text -ne 'All modern venues'){throw 'Court scope label missing'};if($courtCatalog -and ($courtStyle.Items.Count -ne $courtCatalog.styles.Count -or [string]::IsNullOrWhiteSpace($courtStyle.Text))){throw 'Court styles not displayed'};Write-Output ("Court selectors: $($courtScope.Text) / $($courtStyle.Text); $($courtScope.Items.Count) scopes, $($courtStyle.Items.Count) styles" );if($buttons.Count -ne 10){throw 'UI controls missing'};$create=[Windows.Forms.Control].GetMethod('CreateControl',[Reflection.BindingFlags]'Instance,NonPublic',$null,[type[]]@([bool]),$null);$create.Invoke($form,@($true))|Out-Null;$bitmap=[Drawing.Bitmap]::new($form.Width,$form.Height);try{$form.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$form.Width,$form.Height));$bitmap.Save((Join-Path $PSScriptRoot 'build/manager-preview.png'))}finally{$bitmap.Dispose();$timer.Dispose();if($courtPreview.Image){$courtPreview.Image.Dispose()};$form.Dispose()};'PASS: manager form constructs and renders without showing a window';return}
 [void]$form.ShowDialog();$form.Dispose()

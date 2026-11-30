@@ -1,4 +1,5 @@
 . (Join-Path $PSScriptRoot 'manager-engine.ps1')
+. (Join-Path $PSScriptRoot 'manager-courts.ps1')
 
 function Read-TrcInstallation([string]$Root){
  $p=Get-TrcPath $Root 'TRC-manager/state.json'
@@ -42,7 +43,8 @@ function Repair-TrcInstall([string]$Root){
  if($p.previous){Save-TrcState $Root $p.previous}else{$s=Get-TrcPath $Root 'TRC-manager/state.json';if(Test-Path -LiteralPath $s){Remove-Item -LiteralPath $s}}
  Remove-Item -LiteralPath $pending
 }
-function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','OBSERVE')][string]$Mode='AUTOSKIP'){
+function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','OBSERVE')][string]$Mode='AUTOSKIP',[hashtable]$CourtSelection){
+ $explicitCourts=$PSBoundParameters.ContainsKey('CourtSelection')
  Invoke-TrcLocked $Root {
   Assert-TrcClosed
   Repair-TrcInstall $Root
@@ -55,6 +57,8 @@ function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','O
   if(!$catalog.ContainsKey('observationFiles')){$catalog.observationFiles=@{}}
   if(!$catalog.ContainsKey('legacyCore30')){$catalog.legacyCore30=@{}}
   if((Get-TrcHash (Get-TrcPath $Root 'NBA2K27.exe')) -ne $catalog.exeSHA256){throw 'Unsupported game executable. Nothing changed.'}
+  $selectedCourts=if($explicitCourts){$CourtSelection}elseif($active -and $previous.courts){$previous.courts}else{@{}}
+  $selectedCourts=Add-TrcSelectedCourts $Bundle $catalog $selectedCourts
   foreach($item in $catalog.files.GetEnumerator()){
    Assert-TrcTarget $item.Key
    if((Get-TrcHash (Get-TrcPath $Bundle $item.Value.payload)) -ne $item.Value.sha256){throw "Corrupt payload: $($item.Key)"}
@@ -110,7 +114,7 @@ function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','O
     }else{$dest=Get-TrcPath $Root $change.path;if(Test-Path -LiteralPath $dest){Remove-Item -LiteralPath $dest}}
     if((Get-TrcHash (Get-TrcPath $Root $change.path)) -ne $change.after){throw 'Installed hash mismatch'}
    }
-   $state=@{format=1;id=$catalog.id;root=$rootPath;bundle=[IO.Path]::GetFullPath($Bundle);release=$catalog.release;transaction=$id;status=$(if($Mode -eq 'AUTOSKIP'){'installed-autoskip'}else{'installed-observation'});operations=$ops;modeAssets=$modeAssets}
+   $state=@{format=1;id=$catalog.id;root=$rootPath;bundle=[IO.Path]::GetFullPath($Bundle);release=$catalog.release;transaction=$id;status=$(if($Mode -eq 'AUTOSKIP'){'installed-autoskip'}else{'installed-observation'});operations=$ops;modeAssets=$modeAssets;courts=$selectedCourts}
    Save-TrcState $Root $state
    Remove-Item -LiteralPath (Get-TrcPath $Root 'TRC-manager/install-pending.json')
    return $state
