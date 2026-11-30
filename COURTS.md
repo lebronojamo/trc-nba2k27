@@ -1,29 +1,25 @@
-# Special courts preview
+# Authentic courts with TRC league logos
 
-This branch adds court selection to the existing TRC Manager. The stable v17.0.1 auto-update release remains unchanged.
+This collection supersedes the rejected v18 generated court designs. It starts from 110 verified original modern-era floor assets across 30 teams and two All-Star venue slots. Team centre marks, arena/sponsor lettering, wood, paint, court patterns and real Cup/Finals/Playoffs artwork remain stock. All scene materials, geometry, shaders, objects and scripts are unchanged.
 
-Choose a venue or All modern venues, select a style, and click Apply courts with the game closed. Install all or Scoreboard only must have been applied first. Restore courts reverses the selected venues while retaining the scoreboard and skip mode. Full Restore NBA2K uses the existing pre-installation backup journal.
+Only league branding is replaced: 35 bounded regions in 27 source texture references (20 unique output textures). This includes badges embedded in apron and All-Star atlases, Finals/Playoffs lockups, and the All-Star league wordmark. The existing TRC logo and its actual lettering are reused. The legacy All-Star star retains its outline with TRC lettering inside. Historical team anniversary artwork, memorial marks and all team logos are preserved.
 
-The collection contains Signature Home, Finals, Playoffs, Rivalry Night, Cup, All-Star, Heritage, City, Champions and Neutral Showcase across all 30 modern NBA team slots and two All-Star venue slots. Home and alternate floor assets are included: 110 source floors and 1,100 combinations. These are selectable cosmetic designs, with no calendar/opponent detection. Heritage and City are new themed artwork, not historical reproductions.
+Each replacement retains the original texture dimensions, compression type and mip count. At every mip, original compressed blocks outside the replacement bounds plus a two-pixel filtering margin remain byte-identical. Only private hashed court textures and the scene's texture storage references are added to each floor archive. There are no shared global texture overrides.
 
-## Implementation
+## Manager behaviour
 
-The compact bundle contains verified clean floor archives, shared compressed private textures and recipes for same-length scene patches. The manager verifies source, recipe, decompressed texture, scene and final archive SHA-256 values before installation. It builds only selected variants into a local cache and installs them through the existing recoverable transaction. Existing foreign files are preserved on conflict. Selections survive compatible software updates. Cache files must be excluded from release packaging.
+Choose **Original NBA courts — TRC logos** and a venue or **All modern venues**, then use **Apply courts** with 2K closed. The set includes native home, Cup 2025/2026, Statement, Classic, Magic Association/Icon, Celtics event and All-Star assets present in this game build. 2K still selects which native variant/event artwork to display. This option does not force a Cup/Finals/All-Star event into a normal Play Now match. There are no invented rivalry/city/championship layouts.
 
-Only court artwork and material colour parameters change. Geometry, shaders, scripts, line materials and all original non-scene archive members are preserved. New textures use private references within individual archives; no global texture overrides are introduced. Existing v16 scoreboard and skip payload bytes are unchanged.
+The previous preview's ten style IDs migrate explicitly to this authentic collection during a compatible update/reinstall, retaining the selected venues and scoreboard/skip mode. Unknown IDs still fail safely. **Restore courts** restores selected venues; **Restore NBA2K** restores all managed files to their pre-TRC state, which can include previous mods.
 
-## Evidence
+The game-closed guard checks NBA2K27 and the protected launch process. A shared EasyAntiCheat_EOS background service alone no longer falsely reports that 2K is open. The manager does not stop or modify that service, and process-enumeration failures block installation. Use the official offline launch option.
 
-- 1,100 archives passed complete member validation; 36,310 original non-scene members unchanged.
-- All 1,100 variants rebuilt through the actual manager to the canonical archive hashes.
-- 31 installation/selection/restore/background-worker checks passed.
-- 36 corruption, malformed recipe and partial-build checks passed.
-- 11 complete software-update checks passed, including court selection retention, replacement and restoration.
-- Existing 29 manager/update regression checks passed.
-- An offline Lakers Finals court rendered the centre trophy and Finals lettering alongside the TRC scoreboard and reached live possession after tipoff. This was a visual test, not a CPU-v-CPU simulation comparison.
+## Verification
 
-The complete collection has not received in-game visual coverage, especially full-floor atlas variants. Keep it labelled PREVIEW until that coverage is complete. No claim of universal visual correctness or crash-free runtime is made from static validation. The user's pre-test installation state was restored after the visual test; no sliders, speed, fatigue or security settings were changed.
+All 110 archives passed member-by-member verification. All 110 reproduce their canonical hashes through the manager's compact builder. Every non-texture scene field and every material matches stock. More than 16.9 million compressed blocks outside logo regions were preserved. Apply, individual/all selection, restore, migration, update, corruption/failure recovery, and worker behaviour are tested in isolated fixtures.
 
-## Development
+The v16 gameplay payload is byte-identical to stable v17.0.1: Core 28 scoreboard styling, HD scoring animations and native skip behaviour are retained. No sliders, speed, fatigue, simulation or Windows security settings are changed. In-game coverage is recorded separately in the package's VALIDATION.json; asset checks do not imply every court has been viewed in game.
 
-Run `test-courts.ps1`, `test-updates.ps1` and `test-update-game-path.ps1` with PowerShell 7 on Windows. These use synthetic game files and never launch a match. `CourtArt.cs`, `styles.json` and `teams.json` document the source artwork renderer and collection metadata. The generated game archives and approved TRC logo are distributed in the preview bundle, not this source tree. The renderer is not by itself a full court extraction/build tool.
+## Build sources
+
+`LogoPatch.cs` composites only reviewed logo regions. `patch-plan.cjs` records those regions; `merge-blocks.cjs` preserves original DDS blocks outside them. `build-scenes.cjs` refuses any non-storage scene mutation. Inputs must be extracted from the supported installed game and the approved TRC logo; source game assets and machine-specific extraction paths are not committed to GitHub.

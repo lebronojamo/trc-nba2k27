@@ -17,6 +17,9 @@ function Read-TrcCourtCatalog([string]$Bundle){
  }
  $styles=@{}
  foreach($style in $index.styles){if($style.id -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or $styles.ContainsKey($style.id)){throw 'Invalid court style'};$styles[$style.id]=$true}
+ if($index.styleMigrations){foreach($migration in $index.styleMigrations.GetEnumerator()){
+  if($migration.Key -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or $styles.ContainsKey($migration.Key) -or !$styles.ContainsKey($migration.Value)){throw 'Invalid court style migration'}
+ }}
  if(!$ids.Count -or !$styles.Count){throw 'Empty court collection'}
  return $index
 }
@@ -27,10 +30,12 @@ function Add-TrcSelectedCourts([string]$Bundle,$Catalog,$Selection){
  if($index.exeSHA256 -ne $Catalog.exeSHA256){throw 'Court and loader build mismatch'}
  $normalized=@{}
  foreach($entry in $Selection.GetEnumerator()){
+  $styleId=$entry.Value
+  if($index.styleMigrations -and $index.styleMigrations.ContainsKey($styleId)){$styleId=$index.styleMigrations[$styleId]}
   $court=@($index.courts|Where-Object id -CEQ $entry.Key)
-  $style=@($index.styles|Where-Object id -CEQ $entry.Value)
+  $style=@($index.styles|Where-Object id -CEQ $styleId)
   if($court.Count -ne 1 -or $style.Count -ne 1){throw "Unavailable court selection: $($entry.Key) / $($entry.Value)"}
-  $files=$index.variants[$entry.Value][$entry.Key]
+  $files=$index.variants[$styleId][$entry.Key]
   if(!$files -or $files.Count -ne $court[0].paths.Count){throw 'Incomplete court variant'}
   foreach($target in $court[0].paths){
    $asset=$files[$target]
@@ -39,7 +44,7 @@ function Add-TrcSelectedCourts([string]$Bundle,$Catalog,$Selection){
    Get-TrcPath $Bundle $asset.payload|Out-Null
    $Catalog.files[$target]=Get-TrcMaterializedCourt $Bundle $asset
   }
-  $normalized[$entry.Key]=$entry.Value
+  $normalized[$entry.Key]=$styleId
  }
  return $normalized
 }

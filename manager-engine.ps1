@@ -22,7 +22,9 @@ function Get-TrcPath([string]$Root,[string]$Relative){
  return $target
 }
 function Assert-TrcClosed {
- $running=@(Get-Process -ErrorAction SilentlyContinue|Where-Object {$_.ProcessName -match '^(NBA2K27|EasyAntiCheat.*)$'})
+ # EasyAntiCheat_EOS is a shared background service, not an open 2K game.
+ # Leave that service untouched. Block the game and the protected launch phase.
+ $running=@(Get-Process -ErrorAction Stop|Where-Object {$_.ProcessName -match '^(NBA2K27(?:_.*)?|start_protected_game)$'})
  if($running.Count){throw 'Close the game before changing TRC. No process or security setting will be changed by this manager.'}
 }
 function Write-TrcAtomic([string]$Root,[string]$Relative,[byte[]]$Bytes){

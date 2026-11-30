@@ -63,12 +63,42 @@ Check ((Read-TrcInstallation $second).status -eq 'restored') 'Full restoration s
 # Exercise the same out-of-process worker used by the Apply courts button.
 Install-TrcAll $second $bundle OBSERVE|Out-Null
 $psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName=(Get-Process -Id $PID).Path;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
-foreach($arg in @('-NoLogo','-NoProfile','-File',(Join-Path $PSScriptRoot 'court-worker.ps1'),'-Root',$second,'-Bundle',$bundle,'-Style','city','-Court','all','-ManagerHome',$fixture,'-Result','worker-result.json')){$psi.ArgumentList.Add($arg)}
+# Host services must not affect synthetic fixtures. The subprocess stub is
+# confined to this test directory; the shipped worker/guard remain unchanged.
+$workerHarness=Join-Path $fixture 'worker-harness.ps1'
+@'
+param($Worker,$Root,$Bundle,$Style,$Court,$ManagerHome,$Result)
+$base=[IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')+'\'
+foreach($p in @($Root,$Bundle)){if(![IO.Path]::GetFullPath($p).StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'Synthetic worker path escaped fixture'}}
+if([IO.Path]::GetFullPath($ManagerHome) -ne [IO.Path]::GetFullPath($PSScriptRoot)){throw 'Synthetic result path escaped fixture'}
+function global:Get-Process {[CmdletBinding()]param();return @()}
+& $Worker -Root $Root -Bundle $Bundle -Style $Style -Court $Court -ManagerHome $ManagerHome -Result $Result
+'@|Set-Content $workerHarness
+foreach($arg in @('-NoLogo','-NoProfile','-File',$workerHarness,'-Worker',(Join-Path $PSScriptRoot 'court-worker.ps1'),'-Root',$second,'-Bundle',$bundle,'-Style','city','-Court','all','-ManagerHome',$fixture,'-Result','worker-result.json')){$psi.ArgumentList.Add($arg)}
 $worker=[Diagnostics.Process]::Start($psi);try{if(!$worker.WaitForExit(60000)){throw 'Court worker did not finish'};Check ($worker.ExitCode -eq 0) 'Court worker failed'}finally{$worker.Dispose()}
 $response=Get-Content (Get-TrcPath $fixture 'worker-result.json') -Raw|ConvertFrom-Json
 Check ($response.status -eq 'courts-applied' -and $response.selectedVenues -eq 2) 'Court worker response incorrect'
 Check ((Read-TrcInstallation $second).courts['001'] -eq 'city') 'Court worker did not apply selection'
 Check ((Read-TrcInstallation $second).status -eq 'installed-observation') 'Court worker changed skip mode'
+# Retire the rejected preview styles without losing the selected venues or mode.
+$courtIndex.variants=@{authentic=$courtIndex.variants.city}
+$courtIndex.styles=@(@{id='authentic';name='Original NBA courts - TRC logos'})
+$courtIndex.styleMigrations=@{city='authentic';finals='authentic'};SaveCatalogs
+Install-TrcAll $second $bundle OBSERVE|Out-Null
+$migrated=Read-TrcInstallation $second
+Check ($migrated.courts.Count -eq 2 -and $migrated.courts['000'] -eq 'authentic' -and $migrated.courts['001'] -eq 'authentic') 'Retired styles did not migrate to authentic courts'
+Check ($migrated.status -eq 'installed-observation') 'Style migration changed skip mode'
+Check ((Get-TrcHash (Get-TrcPath $second 'mods/score.iff')) -eq $coreHash) 'Style migration changed scoreboard'
+Set-TrcCourts $second $bundle stock 000|Out-Null
+Check ((Read-TrcInstallation $second).courts.Count -eq 1 -and (Read-TrcInstallation $second).courts['001'] -eq 'authentic') 'Restore after migration lost other venue'
+$migrationBefore=(Read-TrcInstallation $second).transaction
+Reject {Install-TrcAll $second $bundle OBSERVE -CourtSelection @{'000'='missing'}} 'Unknown retired style silently accepted'
+Check ((Read-TrcInstallation $second).transaction -eq $migrationBefore) 'Invalid selection changed installation'
+$courtIndex.styleMigrations['city']='missing';SaveCatalogs
+Reject {Read-TrcCourtCatalog $bundle} 'Missing migration target accepted'
+$courtIndex.styleMigrations['city']='authentic';$courtIndex.styleMigrations['authentic']='authentic';SaveCatalogs
+Reject {Read-TrcCourtCatalog $bundle} 'Active style migration collision accepted'
+$courtIndex.styleMigrations.Remove('authentic');SaveCatalogs
 Restore-Trc $second|Out-Null
 @{status='PASS';checks=$checks;fixture=$fixture}|ConvertTo-Json|Set-Content (Join-Path $PSScriptRoot 'build/court-manager-tests.json')
 "PASS: $checks court installation, switching and restoration checks"

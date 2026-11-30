@@ -27,11 +27,11 @@ function Invoke-UiAction([scriptblock]$Action){
 }
 $buttons=@();$names=@('Install all','Update software','Inspect','Scoreboard only','Enable auto-skip','Restore NBA2K')
 for($i=0;$i -lt $names.Count;$i++){$button=[Windows.Forms.Button]::new();$button.Text=$names[$i];$button.Location=[Drawing.Point]::new((24+($i%3)*260),(150+[math]::Floor($i/3)*43));$button.Size=[Drawing.Size]::new(253,38);$buttons+=$button;$form.Controls.Add($button)}
-$courtGroup=[Windows.Forms.GroupBox]::new();$courtGroup.Text='Special courts - apply before starting 2K';$courtGroup.Location=[Drawing.Point]::new(24,245);$courtGroup.Size=[Drawing.Size]::new(775,205);$form.Controls.Add($courtGroup)
+$courtGroup=[Windows.Forms.GroupBox]::new();$courtGroup.Text='Original NBA courts with TRC logos - apply before starting 2K';$courtGroup.Location=[Drawing.Point]::new(24,245);$courtGroup.Size=[Drawing.Size]::new(775,205);$form.Controls.Add($courtGroup)
 $courtScope=[Windows.Forms.ComboBox]::new();$courtScope.DropDownStyle='DropDownList';$courtScope.DisplayMember='name';$courtScope.Location=[Drawing.Point]::new(15,32);$courtScope.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtScope)
 $courtStyle=[Windows.Forms.ComboBox]::new();$courtStyle.DropDownStyle='DropDownList';$courtStyle.DisplayMember='name';$courtStyle.Location=[Drawing.Point]::new(15,74);$courtStyle.Size=[Drawing.Size]::new(290,30);$courtGroup.Controls.Add($courtStyle)
 $courtPreview=[Windows.Forms.PictureBox]::new();$courtPreview.SizeMode='Zoom';$courtPreview.BackColor=[Drawing.Color]::FromArgb(24,35,44);$courtPreview.Location=[Drawing.Point]::new(530,28);$courtPreview.Size=[Drawing.Size]::new(230,160);$courtGroup.Controls.Add($courtPreview)
-$courtNote=[Windows.Forms.Label]::new();$courtNote.Location=[Drawing.Point]::new(15,160);$courtNote.Size=[Drawing.Size]::new(500,35);$courtNote.Text='Choose one venue or all venues. Close 2K before applying.';$courtGroup.Controls.Add($courtNote)
+$courtNote=[Windows.Forms.Label]::new();$courtNote.Location=[Drawing.Point]::new(15,160);$courtNote.Size=[Drawing.Size]::new(500,35);$courtNote.Text='Home and native special variants. 2K selects the event court.';$courtGroup.Controls.Add($courtNote)
 $applyCourts=[Windows.Forms.Button]::new();$applyCourts.Text='Apply courts';$applyCourts.Location=[Drawing.Point]::new(15,116);$applyCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($applyCourts)
 $restoreCourts=[Windows.Forms.Button]::new();$restoreCourts.Text='Restore courts';$restoreCourts.Location=[Drawing.Point]::new(165,116);$restoreCourts.Size=[Drawing.Size]::new(140,34);$courtGroup.Controls.Add($restoreCourts)
 $buttons+=@($applyCourts,$restoreCourts)

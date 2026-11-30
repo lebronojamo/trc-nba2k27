@@ -1,5 +1,6 @@
 function Read-TrcCourtBlob([string]$Bundle,$Blob){
- if($Blob.payload -cnotmatch '^courts/assets/[a-f0-9]{64}\.deflate$' -or $Blob.sha256 -cnotmatch '^[a-f0-9]{64}$' -or $Blob.length -lt 32 -or $Blob.length -gt 67108864){throw 'Invalid court texture descriptor'}
+ # Original 8192-square floor atlases with mipmaps occupy about 86 MiB.
+ if($Blob.payload -cnotmatch '^courts/assets/[a-f0-9]{64}\.deflate$' -or $Blob.sha256 -cnotmatch '^[a-f0-9]{64}$' -or $Blob.length -lt 32 -or $Blob.length -gt 134217728){throw 'Invalid court texture descriptor'}
  $input=[IO.File]::OpenRead((Get-TrcPath $Bundle $Blob.payload))
  try{
   $inflate=[IO.Compression.DeflateStream]::new($input,[IO.Compression.CompressionMode]::Decompress,$true)
