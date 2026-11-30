@@ -39,7 +39,12 @@ function Get-TrcMaterializedCourt([string]$Bundle,$Asset){
  }
  if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($scene)).ToLowerInvariant() -ne $recipe.sceneAfter){throw 'Court scene checksum mismatch'}
  $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
- foreach($blob in $recipe.textures){if($blob.name -cnotmatch '^[a-z0-9_]+\.[a-f0-9]{16}\.tld$' -or !$names.Add($blob.name)){throw 'Invalid or duplicate court texture name'}}
+ foreach($blob in $recipe.textures){
+  $isTexture=$blob.name -cmatch '^[a-z0-9_]+\.[a-f0-9]{16}\.tld$'
+  $isFloorScript=$blob.name -cmatch '^floor\.[a-f0-9]{16}\.script$'
+  if((!$isTexture -and !$isFloorScript) -or !$names.Add($blob.name)){throw 'Invalid or duplicate court resource name'}
+  if($isFloorScript -and ($blob.length -gt 65536 -or $blob.sha256 -cnotmatch '^[a-f0-9]{64}$' -or $blob.name -cne ('floor.'+$blob.sha256.Substring(0,16)+'.script'))){throw 'Invalid private floor script descriptor'}
+ }
  [IO.Directory]::CreateDirectory((Split-Path $destination -Parent))|Out-Null
  $temporary=Get-TrcPath $Bundle ($Asset.payload+'.'+[Guid]::NewGuid().ToString('N')+'.tmp')
  try{

@@ -17,4 +17,5 @@ try{
  }
  & ./test-updates.ps1
  & ./test-update-game-path.ps1
+ & ./test-courts.ps1
 }finally{Pop-Location}

@@ -8,7 +8,7 @@ $package=Join-Path $out 'package'
 [IO.Directory]::CreateDirectory($package)|Out-Null
 foreach($name in 'bundle','runtime','TRC Manager.exe') {Copy-Item -LiteralPath (Join-Path $base $name) -Destination (Join-Path $package $name) -Recurse}
 foreach($name in 'manager-engine.ps1','manager-install.ps1','manager-courts.ps1','court-materializer.ps1','court-worker.ps1','manager-update.ps1','manager-ui.ps1','manager-start.ps1','update-worker.ps1'){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $package $name)}
-foreach($name in 'COURTS.md','RUNTIME-CHECK.json','Lakers-live-check.jpg'){if(Test-Path (Join-Path $base $name)){Copy-Item -LiteralPath (Join-Path $base $name) -Destination (Join-Path $package $name)}}
+foreach($name in 'COURTS.md','RUNTIME-CHECK.json','Lakers-live-check.jpg','trophy-scale-validation.json','Finals-layout-guides'){if(Test-Path (Join-Path $base $name)){Copy-Item -LiteralPath (Join-Path $base $name) -Destination (Join-Path $package $name) -Recurse}}
 $release=Get-Content (Join-Path $base 'release.json') -Raw|ConvertFrom-Json -AsHashtable
 $release.version=$Version;$release.candidate=[bool]$Beta;$release.betaAccess=$true
 [IO.File]::WriteAllText((Join-Path $package 'release.json'),($release|ConvertTo-Json -Depth 8))

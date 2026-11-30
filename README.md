@@ -46,3 +46,12 @@ Manager tests cover installation, upgrade, preservation of original backups, mod
 Manager and native source are in this repository. Compiled distributables and mod assets are attached to GitHub Releases. Original game executables, crash dumps and private diagnostic captures are not included in the source repository. The bundled PowerShell runtime retains its own license and third-party notices.
 
 For future releases, use a stable tag such as `v17.0.1`, attach exactly one `TRC-Manager-Windows-x64.zip` and its checksum, and publish it as the latest non-prerelease. The ZIP must have the application files at its root, a matching `release.json` version/repository and a complete `SHA256SUMS.json`. GitHub must finish computing the asset SHA-256 digest before the updater accepts it.
+
+## Modern courts v18.1.1
+
+Close NBA 2K27 and use **Update software** in TRC Manager to install [v18.1.1](https://github.com/lebronojamo/trc-nba2k27/releases/tag/v18.1.1). The modern court collection is now included in the normal release; no beta code is needed. This promotes the verified v18.1.0 assets without changing their court or gameplay bytes.
+
+The court selector supports the 30 modern NBA home teams. Choose a team or All NBA team venues, then force its Regular, Cup 2025, Cup 2026 or Finals floor. Available alternates depend on the team. Cup and Finals floors include native trophy artwork and cleaned floor sponsors. Finals use native script lettering with a proportionate TRC badge. All-Star and historical courts are excluded.
+
+The existing scoreboard, HD animations and auto-skip payloads are unchanged. All 90 event archives pass file reconstruction checks; runtime coverage includes Boston Finals and earlier Lakers Finals/Cup 2025 pilots, not every venue. Read [COURTS.md](COURTS.md) and [RUNTIME-CHECK.json](RUNTIME-CHECK.json) for coverage and limits.
+
