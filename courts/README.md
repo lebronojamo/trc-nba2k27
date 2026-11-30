@@ -1,9 +1,7 @@
-# Offline authentic court build components
+# Authentic court build components
 
-These scripts document the verified asset transformation. They do not fetch copyrighted game archives or contain machine-specific source inventories. Run them in a prepared extraction workspace containing `sources.json`, original `.SCNE` and decoded scene JSON, `artwork-inventory.json`, `logo-inventory.json`, and original DDS textures. The approved TRC logo must be supplied separately.
+The generic court renderer is retired. This pipeline starts from the supported game's original floor assets, replaces reviewed league-logo regions, and preserves other compressed texture blocks and all scene materials. Game source assets and machine-specific extraction inventories are not committed.
 
-`patch-plan.cjs` records the 35 visually reviewed logo regions. `LogoPatch.cs` composites the supplied logo while preserving surrounding art; its caller supplies the patch bounds and saves `patch-build.json`. Encode candidates with DirectXTex using each original DDS format/dimensions/mip count. `merge-blocks.cjs` replaces only allowed blocks, writes `art-plan.json` and the 110-entry `variant-plan.json`. `build-scenes.cjs` uses the installed supported game manifest to build private TLDs and texture-reference-only scene edits. `verify-preservation.cjs` independently checks every changed block and all scene fields.
+`patch-plan.cjs` defines the reviewed regions. `LogoPatch.cs` composites the approved TRC logo. Encode candidates with the original dimensions, format and mip count; `merge-blocks.cjs` retains original blocks outside the patch bounds. `build-scenes.cjs` changes only texture storage references. `verify-preservation.cjs` audits the result.
 
-The original generic CourtArt renderer has been retired. Do not use old generated style payloads with this catalog. The manager rebuilds packaged, hash-verified recipes; it does not run this art pipeline on users' machines.
-
-The corrected v18.0.1 build is a preview pending its in-game visual check. It does not replace the stable auto-update release. No native gameplay code or payload changed.
+v18.0.1 remains a prerelease. The offline Lakers smoke check passed through tipoff and initial play on 2026-11-30. See `RUNTIME-CHECK.json` and `COURTS.md` for limits: small floor-logo lettering and other venues/events were not confirmed in-game. Stable auto-update and the native gameplay payload remain unchanged.

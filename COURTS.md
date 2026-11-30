@@ -23,3 +23,9 @@ The v16 gameplay payload is byte-identical to stable v17.0.1: Core 28 scoreboard
 ## Build sources
 
 `LogoPatch.cs` composites only reviewed logo regions. `patch-plan.cjs` records those regions; `merge-blocks.cjs` preserves original DDS blocks outside them. `build-scenes.cjs` refuses any non-storage scene mutation. Inputs must be extracted from the supported installed game and the approved TRC logo; source game assets and machine-specific extraction paths are not committed to GitHub.
+
+## Offline runtime check, 2026-11-30
+
+Offline CLE at LAL, regular modern Play Now, OBSERVE mode, home controller assigned. Original centre mark, wood, paint, sponsor lettering and reflections rendered; TRC scoreboard remained visible through tipoff and first-quarter play to 6:25. No crash observed. Small floor badge lettering was too distant to verify. Other venues, native event activation, auto-skip, fatigue setting and all scoring animation types were not revalidated in this check. No settings were changed. Test installation restored afterward.
+
+This remains a prerelease. A successful smoke check is not exhaustive runtime validation of 110 courts or a guarantee against intermittent crashes.
