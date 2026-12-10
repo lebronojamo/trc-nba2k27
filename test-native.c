@@ -26,8 +26,8 @@ static void reset(void) {
  image=(unsigned char *)(uintptr_t)0x140000000; // Virtual addresses used only as identity tags.
  original_update=fake_original;request_normal=fake_request;is_online=fake_online;
  *(void **)(module_data+0x10)=root_data;
- *(void **)root_data=image+0x6cb5ba8;root_data[0x10]=1;
- *(void **)(root_data+0x1d8)=state_data;*(void **)state_data=image+0x6cb6638;
+ *(void **)root_data=image+0x6cb6ba8;root_data[0x10]=1;
+ *(void **)(root_data+0x1d8)=state_data;*(void **)state_data=image+0x6cb7638;
  const TrcStateRule *r=0;
  for(size_t i=0;i<sizeof(trc_rules)/sizeof(trc_rules[0]);i++)if(trc_rules[i].button){r=&trc_rules[i];break;}
  assert(r);*(uint32_t *)(root_data+0x14)=r->flow;*(uint32_t *)(state_data+0x40)=r->state;

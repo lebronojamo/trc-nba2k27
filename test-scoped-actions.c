@@ -16,9 +16,9 @@ static void fake_update(void *m,float delta){
 static void reset(void){
  memset(module_data,0,sizeof module_data);memset(root_data,0,sizeof root_data);memset(state_data,0,sizeof state_data);memset(action_data,0,sizeof action_data);
  image=(unsigned char *)(uintptr_t)0x140000000;
- *(void **)module_data=image+0x6cb6b18;*(void **)(module_data+0x10)=root_data;
- *(void **)root_data=image+0x6cb5ba8;root_data[0x10]=1;*(uint32_t *)(root_data+0x14)=0x38ee609e;
- *(void **)(root_data+0x1d8)=state_data;*(void **)state_data=image+0x6cb6638;
+ *(void **)module_data=image+0x6cb7b18;*(void **)(module_data+0x10)=root_data;
+ *(void **)root_data=image+0x6cb6ba8;root_data[0x10]=1;*(uint32_t *)(root_data+0x14)=0x38ee609e;
+ *(void **)(root_data+0x1d8)=state_data;*(void **)state_data=image+0x6cb7638;
  *(uint32_t *)(state_data+0x40)=0xe276b56e;state_data[0xbc]=state_data[0xbd]=1;
  *(float *)(state_data+0xb0)=2;*(float *)(state_data+0xb4)=40;
  *(void **)(state_data+0x78)=action_data;*(void **)action_data=image+trc_action_methods[0].vtable;

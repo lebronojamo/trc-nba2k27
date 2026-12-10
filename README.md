@@ -2,9 +2,25 @@
 
 TRC Manager installs the HD scoreboard, modern courts and shortened offline presentation breaks from one portable application.
 
-**v18.1.2** incorporates [MateeTheGod's compatibility patch](https://github.com/MateeTheGod/trc-nba2k27-patched/releases/tag/v18.1.1-2k20261207) for the December 7, 2026 game update. It addresses **Native initialization refused at stage 2**, restoring compatibility for the HD scoreboard and auto-skip. See [PATCH.md](PATCH.md) for supported-build details and provenance.
+**v18.2.0** automatically selects the native Broadcast camera, equips the shot-feedback HUD and improves scoreboard logo/footer clarity. It builds on [MateeTheGod's compatibility patch](https://github.com/MateeTheGod/trc-nba2k27-patched/releases/tag/v18.1.1-2k20261207) for the December 7, 2026 game update. See [PATCH.md](PATCH.md) for supported-build details and provenance.
 
 The separate Discord installer has been retired. Share the release link or the full portable manager ZIP instead.
+
+## Automatic shot feedback
+
+TRC automatically equips the game's own shot feedback HUD with **All Shots**, **Timing** and **Coverage** enabled. Coverage shows the shot contest. This includes CPU shots and CPU-versus-CPU games, in both **Scoreboard only** and **Enable auto-skip** modes.
+
+The change applies to the current offline match. It does not edit profile saves or change shot timing or scoring mechanics. No new control needs to be equipped manually. The native timing and coverage panel was observed in an offline Cleveland-at-Houston CPU-versus-CPU pilot. See `RUNTIME-CHECK.json` for its limited coverage.
+
+## Automatic Broadcast camera
+
+TRC selects the game's built-in **Broadcast** preset during offline matches in both scoreboard-only and auto-skip modes. It uses the normal camera selector, keeps zoom settings unchanged and does not write saved camera preferences. Temporary camera overrides and presentation cuts retain control while active.
+
+Automatic Broadcast selection was observed in the final combined build during the Cleveland-at-Houston CPU match. The camera ID read back as Broadcast (8), with the scoreboard visible and all 16 HUD slots still enabled. See `RUNTIME-CHECK.json` for the limited first-quarter coverage.
+
+## Scoreboard clarity on low-VRAM systems
+
+The scoreboard's native texture samplers now use their full-resolution mip level. Its logo and footer were checked in play on a GTX 1650 4 GB, and the user confirmed that the scoreboard was visible and clearer. All texture pixels, mip chains, geometry, fonts and animations remain unchanged. This fixes the scoreboard's sampling clarity; it does not reduce total GPU memory use or hide the game's low-VRAM warning. See [scoreboard/README.md](scoreboard/README.md).
 
 ## Download and install
 
@@ -43,7 +59,7 @@ The custom TRC transition screen was abandoned and is absent. The problematic br
 
 ## Validation and limits
 
-Matee reports successful pregame and between-quarter skipping in offline play with the patched build. This integration does not add a new full-match runtime test. Prior Boston Finals and Lakers court checks predate the December 7 game update; they remain historical coverage, not certification of every venue on the new build.
+Matee reports successful pregame and between-quarter skipping in offline play with the patched build. The v18.2.0 native shot feedback panel was observed in an offline CPU-versus-CPU pilot, and all 16 match preference slots were read back with the intended settings. Automatic Broadcast selection was observed in the final combined build. No new full-match runtime test is claimed. Prior Boston Finals and Lakers court checks predate the December 7 game update; they remain historical coverage, not certification of every venue on the new build.
 
 Package integrity and synthetic manager checks cover a different scope from live gameplay. Neither those checks nor the upstream report establish universal crash freedom or frame-time/FPS certification. See [RUNTIME-CHECK.json](RUNTIME-CHECK.json) for current and historical coverage.
 
@@ -51,7 +67,7 @@ Manager tests cover installation, upgrade, preservation of original backups, mod
 
 ## Source and releases
 
-Manager and historical native source are in this repository. The v18.1.2 native DLL is imported from the pinned upstream patch; the checked-in native contract still targets the older executable and must not be rebuilt as a substitute for that DLL. See [DEVELOPING.md](DEVELOPING.md). Compiled distributables and mod assets are attached to GitHub Releases. Original game executables, crash dumps and private diagnostic captures are excluded. The bundled PowerShell runtime retains its own license and third-party notices.
+Manager and native source are in this repository. The native contract now targets the December 7 executable. Before adding shot feedback, the retargeted source build matched the imported v18.1.2 DLL's code and data sections; only build metadata differed. v18.2.0 adds the match-only HUD preferences and native Broadcast selection on that base. See [DEVELOPING.md](DEVELOPING.md) and [PATCH.md](PATCH.md). Compiled distributables and mod assets are attached to GitHub Releases. Original game executables, crash dumps and private diagnostic captures are excluded. The bundled PowerShell runtime retains its own license and third-party notices.
 
 For future releases, use a stable tag such as `v18.1.2`, attach exactly one `TRC-Manager-Windows-x64.zip` and its checksum, and publish it as the latest non-prerelease. The ZIP must have application files at its root, a matching `release.json` version/repository and a complete `SHA256SUMS.json`. GitHub must finish computing the asset SHA-256 digest before the updater accepts it.
 

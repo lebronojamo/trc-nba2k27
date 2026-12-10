@@ -1,7 +1,7 @@
 {
-  "version": "v18.1.2",
+  "version": "v18.2.0",
   "supportedGameExeSHA256": "bc474d06ba1c7f827db5a04b77a926ea90cef0c539e4975f41590b410358f9de",
-  "runtimeSmokeTestPassed": false,
+  "runtimeSmokeTestPassed": true,
   "upstreamRuntimeReport": {
     "source": "https://github.com/MateeTheGod/trc-nba2k27-patched/releases/tag/v18.1.1-2k20261207",
     "reported": "Pregame and between-quarter skipping worked in offline play.",
@@ -11,9 +11,9 @@
     "Lakers Finals native trophy decals and sponsor removal",
     "Lakers Cup 2025 forced floor and sponsor removal"
   ],
-  "coverage": "No new local gameplay test for the December 7 build. Boston Finals and prior Lakers Finals/Cup 2025 pilots predate that game update and remain historical coverage. Other venues have file/artwork checks, not individual runtime certification.",
+  "coverage": "Offline Cleveland-at-Houston CPU-versus-CPU pilots: native feedback showed Timing EARLY and Coverage BOTHERED at Q1 7:28, with all sixteen match preference slots verified. The sampler-only scoreboard was visible and clear at Q1 7:31 on a GTX 1650 4 GB, and the user confirmed Visible and clearer. The final combined build automatically selected the side-on Broadcast view at Q1 7:54 (0-0), with the native alternate-context camera ID read back as 8 and all sixteen HUD slots still forced. Limited first-quarter smoke coverage; no full-game stability or FPS certification.",
   "allCourtsRuntimeTested": false,
-  "runtimeValidated": false,
+  "runtimeValidated": true,
   "historicalCourtPilot": {
     "release": "v18.1.1",
     "predatesDecember7GameUpdate": true,
@@ -26,13 +26,12 @@
     "scoreboardVisible": true
   },
   "limitations": [
+    "Limited offline HUD, scoreboard and Broadcast camera smoke checks; no full-game or universal crash-free certification",
     "No individual runtime check of every venue or variant on the updated game",
-    "No new full-game, universal crash-free or frame-time certification",
-    "Native skip DLL is retargeted by the upstream patch; scoreboard and court artwork are unchanged",
-    "Checked-in native source still targets the older executable",
-    "Upstream documents one inferred diagnostic guard mapping among 43 function mappings"
+    "The scoreboard sampling fix does not reduce GPU memory allocation or hide the game-wide low-VRAM warning",
+    "Upstream retarget retains one inferred diagnostic guard mapping among 43 function mappings"
   ],
-  "status": "UPSTREAM_COMPATIBILITY_PATCH_INTEGRATED",
+  "status": "HUD_SCOREBOARD_AND_BROADCAST_CAMERA_SMOKE_CHECKS_PASSED",
   "settingsChanged": false,
   "historicalCourtCheckUtc": "2026-11-30T11:37:47.680211Z",
   "historicalFileChecks": {
@@ -55,5 +54,98 @@
     "consistentScaleGuidesReviewed": 30
   },
   "releaseChannel": "stable",
-  "integration": "Pinned upstream compatibility patch imported for v18.1.2. No new local gameplay coverage claimed; current package checks are recorded separately."
+  "integration": "Rebuilt December 7 native baseline with automatic match HUD preferences, transient Broadcast selection, and only the live-accepted scoreboard sampler change.",
+  "shotFeedbackHUD": {
+    "timing": true,
+    "profileSavesEdited": false,
+    "nativeOverlay": true,
+    "coverage": true,
+    "visibility": "All Shots",
+    "automatic": true,
+    "shotMechanicsChanged": false,
+    "cpuRuntimeObserved": true,
+    "allControllerSlots": 16,
+    "observed": {
+      "distance": "24ft4in",
+      "away": "Cleveland",
+      "controllerMode": "CPU-v-CPU reported by user",
+      "timing": "EARLY",
+      "coverage": "BOTHERED",
+      "home": "Houston",
+      "livePreferenceReadBackAll16": true,
+      "quarter": 1,
+      "clock": "7:28"
+    }
+  },
+  "sourceRetarget": {
+    "gameExeSHA256": "bc474d06ba1c7f827db5a04b77a926ea90cef0c539e4975f41590b410358f9de",
+    "buildMetadataBytesDifferent": 20,
+    "baselineSectionsIdentical": [
+      ".text",
+      ".rdata",
+      ".data",
+      ".pdata",
+      ".tls",
+      ".reloc"
+    ],
+    "fingerprintRelocationOverlaps": 0,
+    "newHUDFingerprints": 6,
+    "newCameraFingerprints": 12,
+    "totalFingerprints": 61
+  },
+  "currentFileChecks": {
+    "nativeSuites": 14,
+    "fullUpdateWorkflowChecks": 11,
+    "installationUpdateChecks": 29,
+    "courtChecks": 56,
+    "newHUDSettingsSuite": "all sixteen slots, exact write boundaries, restored preferences, invalid values, replacement owners and foreign changes",
+    "nativeHUDGuardChecks": 72,
+    "broadcastCameraPolicyChecks": 150,
+    "nativeBroadcastGuardChecks": 720
+  },
+  "hudCheckedLocal": "2026-12-10 Australia/Sydney",
+  "releaseReady": true,
+  "scoreboardClarity": {
+    "clock": "7:31",
+    "homeScore": 3,
+    "awayScore": 0,
+    "textureMetadataUnchanged": true,
+    "quarter": 1,
+    "allDDSBytesUnchanged": true,
+    "textureMemoryReductionClaimed": false,
+    "runtimeObserved": true,
+    "otherArchiveEntriesUnchanged": 141,
+    "changedProperties": 4,
+    "gpu": "NVIDIA GeForce GTX 1650 4 GB",
+    "assetSHA256": "1030d7c5761e202210e71ad792cdbc7f97f2181f2206811b5fa4b9f8cbd0b772",
+    "globalGraphicsSettingsChanged": false,
+    "userAcceptance": "Visible and clearer"
+  },
+  "broadcastCamera": {
+    "offlineOnly": true,
+    "profileSavesEdited": false,
+    "nativeSelectorBypass": false,
+    "zoomSettingsEdited": false,
+    "newFingerprints": 12,
+    "nativeId": 8,
+    "automatic": true,
+    "runtimeObserved": true,
+    "requestedPreset": "Broadcast",
+    "status": "automatic Broadcast view observed in offline CPU-versus-CPU pilot",
+    "observed": {
+      "homeScore": 0,
+      "alternateContextCameraId": 8,
+      "home": "Houston",
+      "awayScore": 0,
+      "cameraInitialized": 1,
+      "scoreboardVisible": true,
+      "cameraOverride": 0,
+      "all16HUDSlotsStillForced": true,
+      "away": "Cleveland",
+      "clock": "7:54",
+      "cameraSelectedManually": false,
+      "quarter": 1,
+      "localPilotDLLSHA256": "3ba3dc8efd18572a29386e5f741d93b96845cb7e26ab15d5ea36c00d77e9dff0"
+    }
+  }
 }

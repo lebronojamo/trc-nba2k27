@@ -15,7 +15,7 @@ static void original(void *module,float delta){
  assert(*(float *)(s+0xb0)==(want_zero?0:expected_min));
  assert(*(float *)(s+0xb8)==0); // No invented elapsed time.
  if(scenario==4){
-  // Native cf3cc0 consumes the per-frame request before testing readiness.
+  // Native cf3d60 consumes the per-frame request before testing readiness.
   // An early request must not prevent retries while the native action waits.
   assert(m[0x58]==1);m[0x58]=0;
   if(originals==5){*(void **)(m+0x10)=0;assert(VirtualFree(s,0,MEM_RELEASE));}
@@ -31,9 +31,9 @@ static void reset(unsigned second){
  memset(m,0,sizeof(m));memset(r,0,sizeof(r));
  s=VirtualAlloc(0,4096,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);assert(s);
  image=(unsigned char *)(uintptr_t)0x140000000;
- *(void **)(m+0x10)=r;*(void **)r=image+0x6cb5ba8;r[0x10]=1;
+ *(void **)(m+0x10)=r;*(void **)r=image+0x6cb6ba8;r[0x10]=1;
  *(uint32_t *)(r+0x14)=0x4efc4c0e;*(void **)(r+0x1d8)=s;
- *(void **)s=image+0x6cb6638;*(uint32_t *)(s+0x40)=second==1?0x707b61e7:second==2?0x5d566517:0xc58699f5;
+ *(void **)s=image+0x6cb7638;*(uint32_t *)(s+0x40)=second==1?0x707b61e7:second==2?0x5d566517:0xc58699f5;
  expected_min=second==1?1:3;*(float *)(s+0xb0)=expected_min;*(float *)(s+0xb4)=second==1?90:25;
  s[0xbc]=s[0xbd]=1;
  original_update=original;request_normal=request;is_online=offline;

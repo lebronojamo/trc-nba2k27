@@ -15,7 +15,7 @@ static uint32_t *fake_select(void *module,uint32_t *out,unsigned kind){
 static unsigned char fake_online(void *unused){(void)unused;online_calls++;return (unsigned char)online;}
 static void reset(uint32_t hash){
  memset(module_bytes,0,sizeof(module_bytes));image=(unsigned char *)(uintptr_t)0x140000000;
- *(void **)module_bytes=image+0x6cb6b18;selected=hash;
+ *(void **)module_bytes=image+0x6cb7b18;selected=hash;
  calls=online_calls=0;online=foreign_result=0;event_read=event_count=0;
  original_select_flow=fake_select;is_online=fake_online;TRC_SetEnabled(1);
 }

@@ -13,8 +13,8 @@ static unsigned char fake_done(void *a,unsigned char skip){assert(a==action_byte
 static void reset(unsigned kind){
  memset(module_bytes,0,sizeof(module_bytes));memset(root_bytes,0,sizeof(root_bytes));memset(state_bytes,0,sizeof(state_bytes));memset(action_bytes,0,sizeof(action_bytes));
  image=(unsigned char *)(uintptr_t)0x140000000;
- *(void **)(module_bytes+0x10)=root_bytes;*(void **)root_bytes=image+0x6cb5ba8;root_bytes[0x10]=1;
- *(void **)(root_bytes+0x1d8)=state_bytes;*(void **)state_bytes=image+0x6cb6638;state_bytes[0xbc]=1;
+ *(void **)(module_bytes+0x10)=root_bytes;*(void **)root_bytes=image+0x6cb6ba8;root_bytes[0x10]=1;
+ *(void **)(root_bytes+0x1d8)=state_bytes;*(void **)state_bytes=image+0x6cb7638;state_bytes[0xbc]=1;
  const TrcActionRule *r=0;
  for(size_t i=0;i<sizeof(trc_action_rules)/sizeof(trc_action_rules[0]);i++)if(trc_action_rules[i].kind==kind){r=&trc_action_rules[i];break;}
  assert(r);*(uint32_t *)(root_bytes+0x14)=r->flow;*(uint32_t *)(state_bytes+0x40)=r->state;

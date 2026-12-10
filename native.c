@@ -9,16 +9,27 @@
 #include "telemetry.h"
 #include "free-throw-settings.h"
 #include "huddle-delay.h"
+#include "shot-feedback-settings.h"
+#include "broadcast-camera-policy.h"
+#include "broadcast-camera-contract.generated.h"
 typedef void (*UpdateFn)(void *,float);
 typedef void (*RequestFn)(void *,unsigned char);
 typedef unsigned char (*OnlineFn)(void *);
 typedef unsigned char (*ActionDoneFn)(void *,unsigned char);
 typedef uint32_t *(*SelectFlowFn)(void *,uint32_t *,unsigned);
+typedef int32_t (*CameraIdFn)(void);
+typedef unsigned char (*CameraReadyFn)(void);
+typedef unsigned char (*CameraValidFn)(int32_t);
+typedef void (*CameraSetFn)(int32_t,unsigned char,unsigned char,unsigned char,const void *,uint32_t);
 static unsigned char *image;
 static UpdateFn original_update;
 static RequestFn request_normal;
 static OnlineFn is_online;
 static SelectFlowFn original_select_flow;
+static CameraIdFn camera_active_id,camera_context;
+static CameraReadyFn camera_ready;
+static CameraValidFn camera_valid;
+static CameraSetFn camera_set_active;
 static ActionDoneFn original_action_done[TRC_ACTION_COUNT];
 static volatile LONG enabled, initialized;
 static volatile LONG init_stage;
@@ -40,6 +51,8 @@ static void *last_module,*last_state_address;
 static float last_elapsed;
 static TrcSnapshot last_snapshot;
 static TrcFreeThrowSettings free_throw_settings;
+static TrcShotFeedbackSettings shot_feedback_settings;
+static TrcBroadcastCameraLease broadcast_camera;
 static void record_event(const TrcSnapshot *s,uint32_t flags) {
  if(!TryAcquireSRWLockExclusive(&event_lock))return; // Never wait on logging in game update.
  unsigned position=(event_read+event_count)%128;
@@ -81,7 +94,7 @@ static uint32_t *select_flow_hook(void *module,uint32_t *out,unsigned kind){
  unsigned char *m=module;
  // Preload can legitimately run while Loading is active. These are the
  // selector's output bytes, not the active root/transition/skip flags.
- if(*(void **)m!=image+0x6cb6b18)return result;
+ if(*(void **)m!=image+0x6cb7b18)return result;
  // Use the game's complete short-halftime route before construction. Its
  // setup and return sequences match the standard route; the native story
  // condition remains authoritative. Never omit individual studio lifecycle
@@ -108,9 +121,9 @@ static int action_skip_allowed(void *action,unsigned kind,TrcSnapshot *snapshot)
  unsigned char *m=action_module;
  if(!readable(m,0x60) || *(void **)(m+0x18) || m[0x5b])return 0;
  unsigned char *root=*(unsigned char **)(m+0x10);
- if(!readable(root,0x1e0) || *(void **)root!=image+0x6cb5ba8 || root[0x10]!=1)return 0;
+ if(!readable(root,0x1e0) || *(void **)root!=image+0x6cb6ba8 || root[0x10]!=1)return 0;
  unsigned char *state=*(unsigned char **)(root+0x1d8);
- if(!readable(state,0xd0) || *(void **)state!=image+0x6cb6638 || state[0xbc]!=1)return 0;
+ if(!readable(state,0xd0) || *(void **)state!=image+0x6cb7638 || state[0xbc]!=1)return 0;
  uint32_t flow=*(uint32_t *)(root+0x14),id=*(uint32_t *)(state+0x40);
  float elapsed=*(float *)(state+0xb8),minimum=*(float *)(state+0xb0);
  if(!isfinite(elapsed) || !isfinite(minimum) || minimum<0 || elapsed<minimum)return 0;
@@ -149,8 +162,8 @@ static unsigned char studio_highlight_done(void *action,unsigned char skip){retu
 static unsigned char studio_outro_done(void *action,unsigned char skip){return action_done(action,skip,2);}
 static unsigned char breakshell_done(void *action,unsigned char skip){return action_done(action,skip,3);}
 static void update_free_throw_settings(void){
- if(!readable(image+0xab82850,sizeof(void *)))return;
- unsigned char *settings=*(unsigned char **)(image+0xab82850);
+ if(!readable(image+0xab83850,sizeof(void *)))return;
+ unsigned char *settings=*(unsigned char **)(image+0xab83850);
  MEMORY_BASIC_INFORMATION region;
  if(!settings || !VirtualQuery(settings,&region,sizeof(region)) ||
     region.State!=MEM_COMMIT || (region.Protect&(PAGE_GUARD|PAGE_NOACCESS)) ||
@@ -162,6 +175,67 @@ static void update_free_throw_settings(void){
  trc_free_throw_settings(&free_throw_settings,settings,
   InterlockedCompareExchange(&enabled,0,0)==2 && !is_online(0));
 }
+static int writable_settings(const void *address,size_t length){
+ uintptr_t start=(uintptr_t)address,end=start+length;
+ if(!start || end<start)return 0;
+ while(start<end){
+  MEMORY_BASIC_INFORMATION region;
+  if(!VirtualQuery((const void *)start,&region,sizeof(region)) ||
+     region.State!=MEM_COMMIT || (region.Protect&(PAGE_GUARD|PAGE_NOACCESS)) ||
+     !(region.Protect&(PAGE_READWRITE|PAGE_WRITECOPY)))return 0;
+  uintptr_t next=(uintptr_t)region.BaseAddress+region.RegionSize;
+  if(next<=start)return 0;
+  start=next;
+ }
+ return 1;
+}
+static void update_shot_feedback_settings(void){
+ // These fields belong to the current match's GameData. The native accessors
+ // and ALL_SHOTS enum policy are fingerprinted before the update hook starts.
+ if(!readable(image+0xab83850,sizeof(void *)))return;
+ unsigned char *settings=*(unsigned char **)(image+0xab83850);
+ if(!writable_settings(settings,TRC_SHOT_FEEDBACK_REQUIRED_SIZE)){
+  memset(&shot_feedback_settings,0,sizeof(shot_feedback_settings));return;
+ }
+ // Both scoreboard-only and auto-skip modes equip the game's own HUD. Profile
+ // saves, shot input, timing windows and CPU shot calculation are untouched.
+ trc_shot_feedback_settings(&shot_feedback_settings,settings,
+  InterlockedCompareExchange(&enabled,0,0)!=0 && !is_online(0));
+}
+static void update_broadcast_camera(void){
+ // Use the same transient selector and rebuild/cut arguments as the native
+ // Camera menu. Persistent saved-camera/profile wrappers are never called.
+ if(!camera_active_id || !camera_context || !camera_ready || !camera_valid ||
+    !camera_set_active || !is_online)return;
+ // Going online abandons this offline lease without invoking any camera API,
+ // including a restore. This gate must precede eligibility and setter calls.
+ if(is_online(0)){
+  memset(&broadcast_camera,0,sizeof(broadcast_camera));return;
+ }
+ // An unreadable pointer slot does not prove that its old owner was replaced.
+ if(!readable(image+0xab83850,sizeof(void *)))return;
+ const void *owner=*(void **)(image+0xab83850);
+ if(!owner || (broadcast_camera.owner && broadcast_camera.owner!=owner))
+  memset(&broadcast_camera,0,sizeof(broadcast_camera));
+ if(!readable(owner,1))return;
+ // Native cuts/replays and our own rebuild can temporarily make the camera
+ // unavailable. Keep the original snapshot until readiness returns, then
+ // compare the context before using it. Never call a getter while unready.
+ if(!readable(image+TRC_CAMERA_INITIALIZED_RVA,1) || image[TRC_CAMERA_INITIALIZED_RVA]!=1 ||
+    !readable(image+TRC_CAMERA_OVERRIDE_RVA,1) || image[TRC_CAMERA_OVERRIDE_RVA]!=0 ||
+    !camera_ready())return;
+ int32_t context=camera_context(),current=camera_active_id();
+ int current_valid=current>=0 && camera_valid(current);
+ int eligible=camera_valid(TRC_BROADCAST_CAMERA_ID);
+ int previous_valid=broadcast_camera.owner==owner &&
+  broadcast_camera.context==(uintptr_t)(uint32_t)context &&
+  broadcast_camera.previous_id>=0 && camera_valid(broadcast_camera.previous_id);
+ int active=InterlockedCompareExchange(&enabled,0,0)!=0;
+ int target=trc_broadcast_camera_target(&broadcast_camera,owner,(uintptr_t)(uint32_t)context,
+  current,active,1,eligible,current_valid,previous_valid);
+ if(target!=TRC_CAMERA_NO_CHANGE)
+  camera_set_active(target,1,1,0,image+TRC_CAMERA_MENU_FILE_RVA,TRC_CAMERA_MENU_LINE);
+}
 static void update_hook(void *module,float delta) {
  InterlockedIncrement64(&update_count);
  if(in_update){void *saved=action_module;action_module=0;original_update(module,delta);action_module=saved;return;}
@@ -169,10 +243,11 @@ static void update_hook(void *module,float delta) {
  if(InterlockedCompareExchange(&trc_protection_fault,0,0))InterlockedExchange(&enabled,0);
  memset(&scoped_viewing_minimum,0,sizeof scoped_viewing_minimum);
  update_free_throw_settings();
- if(readable(image+0x7ea3d70,8) && readable(image+0x7eef5e8,8))
+ update_shot_feedback_settings();
+ if(readable(image+0x7ea4db0,8) && readable(image+0x7ef0628,8))
   set_huddle_delay_tables(image,InterlockedCompareExchange(&enabled,0,0)==2 && !is_online(0));
  if(InterlockedCompareExchange(&trc_protection_fault,0,0)){
-  InterlockedExchange(&enabled,0);update_free_throw_settings();
+  InterlockedExchange(&enabled,0);update_free_throw_settings();update_shot_feedback_settings();
  }
  unsigned char *minimum_state=0,*minimum_root=0;
  float saved_minimum=0;
@@ -182,9 +257,9 @@ static void update_hook(void *module,float delta) {
   unsigned char *m=module;
   if(readable(m,0x60)) {
    unsigned char *root=*(unsigned char **)(m+0x10);
-   if(readable(root,0x1e0) && *(void **)root==image+0x6cb5ba8 && root[0x10]==1) {
+   if(readable(root,0x1e0) && *(void **)root==image+0x6cb6ba8 && root[0x10]==1) {
     unsigned char *state=*(unsigned char **)(root+0x1d8);
-    if(readable(state,0xd0) && *(void **)state==image+0x6cb6638) {
+    if(readable(state,0xd0) && *(void **)state==image+0x6cb7638) {
      uint32_t flow=*(uint32_t *)(root+0x14), id=*(uint32_t *)(state+0x40);
      int known=0;
      for(size_t i=0;i<sizeof(trc_rules)/sizeof(trc_rules[0]);i++)if(trc_rules[i].flow==flow && trc_rules[i].state==id){known=1;break;}
@@ -238,12 +313,15 @@ static void update_hook(void *module,float delta) {
  // state after that exit. Ordinary state/sequence transitions retain the root's
  // state collection; restore its original presentation minimum before returning.
  if(minimum_state && *(void **)((unsigned char *)module+0x10)==minimum_root &&
-    readable(minimum_root,0x1e0) && *(void **)minimum_root==image+0x6cb5ba8 &&
+    readable(minimum_root,0x1e0) && *(void **)minimum_root==image+0x6cb6ba8 &&
     *(uint32_t *)(minimum_root+0x14)==minimum_flow_id &&
-    readable(minimum_state,0xd0) && *(void **)minimum_state==image+0x6cb6638 &&
+    readable(minimum_state,0xd0) && *(void **)minimum_state==image+0x6cb7638 &&
     *(uint32_t *)(minimum_state+0x40)==minimum_state_id &&
     *(float *)(minimum_state+0xb0)==0)
   *(float *)(minimum_state+0xb0)=saved_minimum;
+ // Run after the native presentation update, with the reentrancy guard still
+ // held. Native readiness excludes loading/overridden camera states.
+ update_broadcast_camera();
  in_update=0;
 }
 static int replace_slot(void **slot,void *expected,void *replacement){
@@ -265,11 +343,11 @@ __declspec(dllexport) int TRC_Initialize(void) {
    pe->FileHeader.TimeDateStamp!=TRC_PE_TIMESTAMP || pe->OptionalHeader.SizeOfImage!=TRC_IMAGE_SIZE) return 0;
  InterlockedExchange(&init_stage,3);if(!fingerprints_match()) return 0;
  InterlockedExchange(&init_stage,4);
- void **slot=(void **)(image+0x6cb6b18+0xa8);
- if(!readable(slot,sizeof(void *)) || *slot!=image+0xcf3cc0) return 0;
- if(*(void **)(image+0x6cb6b18+0x120)!=image+0xcf5de0) return 0;
- void **select_slot=(void **)(image+0x6cb6b18+0x1b8);
- original_select_flow=(SelectFlowFn)(image+0xcf6430);
+ void **slot=(void **)(image+0x6cb7b18+0xa8);
+ if(!readable(slot,sizeof(void *)) || *slot!=image+0xcf3d60) return 0;
+ if(*(void **)(image+0x6cb7b18+0x120)!=image+0xcf5e80) return 0;
+ void **select_slot=(void **)(image+0x6cb7b18+0x1b8);
+ original_select_flow=(SelectFlowFn)(image+0xcf64d0);
  if(!readable(select_slot,sizeof(void *)) || *select_slot!=(void *)original_select_flow)return 0;
  ActionDoneFn action_hooks[TRC_ACTION_COUNT]={highlight_done,studio_highlight_done,studio_outro_done,breakshell_done};
  for(unsigned i=0;i<TRC_ACTION_COUNT;i++){
@@ -277,8 +355,13 @@ __declspec(dllexport) int TRC_Initialize(void) {
   original_action_done[i]=(ActionDoneFn)(image+trc_action_methods[i].rva);
   if(!readable(action_slot,sizeof(void *)) || *action_slot!=(void *)original_action_done[i])return 0;
  }
- original_update=(UpdateFn)(image+0xcf3cc0);
- request_normal=(RequestFn)(image+0xcf5de0);is_online=(OnlineFn)(image+0xfde340);
+ original_update=(UpdateFn)(image+0xcf3d60);
+ request_normal=(RequestFn)(image+0xcf5e80);is_online=(OnlineFn)(image+0xfde3e0);
+ camera_active_id=(CameraIdFn)(image+TRC_CAMERA_ACTIVE_ID_RVA);
+ camera_context=(CameraIdFn)(image+TRC_CAMERA_CONTEXT_RVA);
+ camera_ready=(CameraReadyFn)(image+TRC_CAMERA_READY_RVA);
+ camera_valid=(CameraValidFn)(image+TRC_CAMERA_VALID_RVA);
+ camera_set_active=(CameraSetFn)(image+TRC_CAMERA_SET_ACTIVE_ID_RVA);
  HMODULE pinned;
  InterlockedExchange(&init_stage,5);
  if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,(LPCWSTR)update_hook,&pinned)) return 0;

@@ -7,7 +7,7 @@ static int replace_delay_pair(volatile LONG64 *pair,LONG64 expected,LONG64 repla
  return trc_exchange_u64(pair,expected,replacement);
 }
 static unsigned huddle_tables_owned;
-static const uint32_t huddle_table_rvas[]={0x7ea3d70,0x7eef5e8};
+static const uint32_t huddle_table_rvas[]={0x7ea4db0,0x7ef0628};
 static const LONG64 huddle_table_original[]={0x4120000041700000LL,0x4100000041700000LL}; // {15,10}, {15,8}
 static void set_huddle_delay_tables(unsigned char *base,int active){
  if(active){
