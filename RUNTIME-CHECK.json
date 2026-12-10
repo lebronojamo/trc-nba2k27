@@ -1,12 +1,22 @@
 {
+  "version": "v18.1.2",
+  "supportedGameExeSHA256": "bc474d06ba1c7f827db5a04b77a926ea90cef0c539e4975f41590b410358f9de",
+  "runtimeSmokeTestPassed": false,
+  "upstreamRuntimeReport": {
+    "source": "https://github.com/MateeTheGod/trc-nba2k27-patched/releases/tag/v18.1.1-2k20261207",
+    "reported": "Pregame and between-quarter skipping worked in offline play.",
+    "independentlyReproduced": false
+  },
   "priorPilots": [
     "Lakers Finals native trophy decals and sponsor removal",
     "Lakers Cup 2025 forced floor and sponsor removal"
   ],
-  "coverage": "Boston Finals scale correction observed through first-quarter play and accepted visually by the user; prior Lakers Finals and Cup 2025 pilots. Other venues have file/artwork checks, not individual runtime certification.",
+  "coverage": "No new local gameplay test for the December 7 build. Boston Finals and prior Lakers Finals/Cup 2025 pilots predate that game update and remain historical coverage. Other venues have file/artwork checks, not individual runtime certification.",
   "allCourtsRuntimeTested": false,
-  "runtimeValidated": true,
-  "currentCandidate": {
+  "runtimeValidated": false,
+  "historicalCourtPilot": {
+    "release": "v18.1.1",
+    "predatesDecember7GameUpdate": true,
     "style": "force-finals",
     "userVisualAcceptance": "no need it looks fine",
     "observed": "Tipoff through first quarter 5:47",
@@ -16,15 +26,16 @@
     "scoreboardVisible": true
   },
   "limitations": [
-    "No individual runtime check of every venue or variant",
+    "No individual runtime check of every venue or variant on the updated game",
     "No new full-game, universal crash-free or frame-time certification",
-    "Scoreboard and native skip payloads are unchanged from the preceding beta"
+    "Native skip DLL is retargeted by the upstream patch; scoreboard and court artwork are unchanged",
+    "Checked-in native source still targets the older executable",
+    "Upstream documents one inferred diagnostic guard mapping among 43 function mappings"
   ],
-  "status": "LIMITED_RUNTIME_CHECK_PASSED",
+  "status": "UPSTREAM_COMPATIBILITY_PATCH_INTEGRATED",
   "settingsChanged": false,
-  "releaseReady": true,
-  "checkedUtc": "2026-11-30T11:37:47.680211Z",
-  "fileChecks": {
+  "historicalCourtCheckUtc": "2026-11-30T11:37:47.680211Z",
+  "historicalFileChecks": {
     "betaAndRemovalChecks": 23,
     "coreFilesByteIdentical": 12,
     "renderScaleConstantsChanged": 10,
@@ -44,5 +55,5 @@
     "consistentScaleGuidesReviewed": 30
   },
   "releaseChannel": "stable",
-  "promotion": "User requested mainstream promotion of verified v18.1.0 court and gameplay payloads; no additional runtime coverage claimed."
+  "integration": "Pinned upstream compatibility patch imported for v18.1.2. No new local gameplay coverage claimed; current package checks are recorded separately."
 }

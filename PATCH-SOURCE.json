@@ -1,0 +1,11 @@
+{
+  "releaseVersion": "v18.1.2",
+  "repository": "MateeTheGod/trc-nba2k27-patched",
+  "commit": "51b6e08e3f5d03a11148ecf78ffd317677c8097b",
+  "tag": "v18.1.1-2k20261207",
+  "url": "https://github.com/MateeTheGod/trc-nba2k27-patched/releases/download/v18.1.1-2k20261207/TRC-Manager-Windows-x64-2k-update-patch.zip",
+  "bytes": 193342505,
+  "sha256": "0e805151d60bec16761ea4d2b9ccf661fd550e7b5c0470dcc9e4f01db2eb7891",
+  "gameExeSHA256": "bc474d06ba1c7f827db5a04b77a926ea90cef0c539e4975f41590b410358f9de",
+  "nativeDLLSHA256": "daf1220fbff28233b7eec027ec1eba11d89138c954d99e849b1941d56cba9283"
+}
