@@ -27,14 +27,48 @@ function Assert-TrcClosed {
  $running=@(Get-Process -ErrorAction Stop|Where-Object {$_.ProcessName -match '^(NBA2K27(?:_.*)?|start_protected_game)$'})
  if($running.Count){throw 'Close the game before changing TRC. No process or security setting will be changed by this manager.'}
 }
+function Get-TrcEngineOverlay([string]$Root){
+ # Engine keeps either "overlayHash stock" or "overlayHash originalHash".
+ # The second form must have a matching backup beside the live scoreboard.
+ $relative='mods/gooey_scenes/scorebug_broadcast.iff'
+ $marker=Get-TrcPath $Root ($relative+'.trc-state')
+ $original=Get-TrcPath $Root ($relative+'.trc-original')
+ $recovery='Open TRC Engine and close it normally to recover the scoreboard. Manager will preserve the files.'
+ if(!(Test-Path -LiteralPath $marker)){
+  if(Test-Path -LiteralPath $original){throw "Engine backup has no state file. $recovery"}
+  return
+ }
+ $item=Get-Item -LiteralPath $marker -Force
+ if($item.PSIsContainer -or $item.Length -gt 256){throw "Invalid Engine state. $recovery"}
+ $pair=[IO.File]::ReadAllText($marker).Trim() -split '\s+'
+ if($pair.Count -ne 2 -or $pair[0] -notmatch '^[a-f0-9]{64}$' -or $pair[1] -notmatch '^(stock|[a-f0-9]{64})$'){
+  throw "Unrecognized Engine state. $recovery"
+ }
+ if((Get-TrcHash (Get-TrcPath $Root $relative)) -ne $pair[0]){throw "Engine scoreboard changed. $recovery"}
+ $baseHash=$null
+ if($pair[1] -eq 'stock'){
+  if(Test-Path -LiteralPath $original){throw "Unexpected Engine backup for a stock scoreboard. $recovery"}
+ }else{
+  $baseHash=Get-TrcHash $original
+  if($baseHash -ne $pair[1]){throw "Engine scoreboard backup is missing or changed. $recovery"}
+ }
+ return @{relative=$relative;overlayHash=$pair[0];baseHash=$baseHash}
+}
+function Assert-TrcScoreboardFree([string]$Root){
+ if(Get-TrcEngineOverlay $Root){
+  throw 'TRC Engine still owns the scoreboard. Close Engine normally before retrying. Reopen and close it if recovery is needed.'
+ }
+}
 function Write-TrcAtomic([string]$Root,[string]$Relative,[byte[]]$Bytes){
  $path=Get-TrcPath $Root $Relative;[IO.Directory]::CreateDirectory((Split-Path $path -Parent))|Out-Null
  $temp=Get-TrcPath $Root ($Relative+'.trc-'+[Guid]::NewGuid().ToString('N')+'.tmp')
  try{[IO.File]::WriteAllBytes($temp,$Bytes);[IO.File]::Move($temp,$path,$true)}finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp}}
 }
 function Save-TrcState([string]$Root,$State){Write-TrcAtomic $Root 'TRC-manager/state.json' ([Text.Encoding]::UTF8.GetBytes(($State|ConvertTo-Json -Depth 20)))}
-function Get-TrcPlan([string]$Root,[string]$Bundle){
+function Get-TrcPlan([string]$Root,[string]$Bundle,[switch]$InspectOnly){
  $rootPath=(Resolve-Path -LiteralPath $Root).Path;$bundlePath=(Resolve-Path -LiteralPath $Bundle).Path
+ $overlay=Get-TrcEngineOverlay $rootPath
+ if($overlay -and !$InspectOnly){throw 'Close TRC Engine normally before installing the scoreboard.'}
  $catalog=Get-Content -LiteralPath (Join-Path $bundlePath 'catalog.json') -Raw|ConvertFrom-Json -AsHashtable
  if($catalog.format -ne 1 -or $catalog.id -ne 'TRC-Custom-Loader'){throw 'Unknown TRC bundle'}
  if($catalog.files.ContainsKey('mods/maingameflow.iff')){Assert-TrcFlowNotRejected $catalog.files['mods/maingameflow.iff'].sha256}
@@ -58,6 +92,7 @@ function Get-TrcPlan([string]$Root,[string]$Bundle){
  foreach($key in $keys){
   if($catalog.legacyCore30.ContainsKey($key) -and $key -notmatch '^mods/'){throw 'Legacy rollback target must be a mod asset'}
   $current=Get-TrcHash (Get-TrcPath $rootPath $key);$new=$catalog.files[$key]
+  if($InspectOnly -and $overlay -and $key -eq $overlay.relative){$current=$overlay.baseHash}
   if(!$current -and !$new){continue}
   if($current -and $current -ne $new.sha256 -and $current -ne $catalog.legacyCore30[$key]){throw "Unrecognized existing file; preserved: $key"}
   if($current -eq $new.sha256 -and $key -ne 'TRC-loader.mode'){continue}
@@ -85,6 +120,7 @@ function Install-Trc([string]$Root,[string]$Bundle){Invoke-TrcLocked $Root {Inst
 function Set-TrcMode([string]$Root,[ValidateSet('OBSERVE','AUTOSKIP')][string]$Mode){Invoke-TrcLocked $Root {Set-TrcModeUnlocked $Root $Mode}}
 function Restore-TrcUnlocked([string]$Root){
  Assert-TrcClosed
+ Assert-TrcScoreboardFree $Root
  $statePath=Get-TrcPath $Root 'TRC-manager/state.json'
  if(!(Test-Path -LiteralPath $statePath)){throw 'No TRC installation journal found'}
  $s=Get-Content -LiteralPath $statePath -Raw|ConvertFrom-Json -AsHashtable
@@ -98,6 +134,7 @@ function Restore-TrcUnlocked([string]$Root){
   if($op.oldSHA256 -and (Get-TrcHash (Get-TrcPath $Root $op.backup)) -ne $op.oldSHA256){throw "Backup verification failed: $($op.path)"}
  }
  foreach($op in $s.operations){
+  if($op.path -eq 'mods/gooey_scenes/scorebug_broadcast.iff'){Assert-TrcClosed;Assert-TrcScoreboardFree $Root}
   $hash=Get-TrcHash (Get-TrcPath $Root $op.path)
   if($hash -notin (@($op.oldSHA256,$op.newSHA256)+@($op.acceptedNewHashes))){throw "File changed during rollback: $($op.path)"}
   if($op.oldSHA256){Write-TrcAtomic $Root $op.path ([IO.File]::ReadAllBytes((Get-TrcPath $Root $op.backup)))}
@@ -126,6 +163,7 @@ function Install-TrcUnlocked([string]$Root,[string]$Bundle){
  $s.status='prepared';Save-TrcState $Root $s
  try{
   foreach($op in $s.operations){
+   if($op.path -eq 'mods/gooey_scenes/scorebug_broadcast.iff'){Assert-TrcClosed;Assert-TrcScoreboardFree $Root}
    $dest=Get-TrcPath $Root $op.path
    if((Get-TrcHash $dest) -ne $op.oldSHA256){throw "File changed during installation: $($op.path)"}
    if($op.newSHA256){Write-TrcAtomic $Root $op.path ([IO.File]::ReadAllBytes((Get-TrcPath $Bundle $op.payload)))}

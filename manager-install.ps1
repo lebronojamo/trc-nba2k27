@@ -28,6 +28,7 @@ function Repair-TrcInstall([string]$Root){
  Assert-TrcClosed
  $pending=Get-TrcPath $Root 'TRC-manager/install-pending.json'
  if(!(Test-Path -LiteralPath $pending)){return}
+ Assert-TrcScoreboardFree $Root
  $p=Get-Content -LiteralPath $pending -Raw|ConvertFrom-Json -AsHashtable
  if($p.root -ne (Resolve-Path -LiteralPath $Root).Path -or $p.id -ne 'TRC-Install-Transaction'){throw 'Recovery journal mismatch'}
  foreach($op in $p.operations){
@@ -36,6 +37,7 @@ function Repair-TrcInstall([string]$Root){
   if($op.before -and (Get-TrcHash (Get-TrcPath $Root $op.snapshot)) -ne $op.before){throw 'Recovery snapshot damaged'}
  }
  foreach($op in $p.operations){
+  if($op.path -eq 'mods/gooey_scenes/scorebug_broadcast.iff'){Assert-TrcClosed;Assert-TrcScoreboardFree $Root}
   if((Get-TrcHash (Get-TrcPath $Root $op.path)) -notin @($op.before,$op.after)){throw 'File changed during recovery'}
   if($op.before){Write-TrcAtomic $Root $op.path ([IO.File]::ReadAllBytes((Get-TrcPath $Root $op.snapshot)))}
   else{$dest=Get-TrcPath $Root $op.path;if(Test-Path -LiteralPath $dest){Remove-Item -LiteralPath $dest}}
@@ -47,6 +49,7 @@ function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','O
  $explicitCourts=$PSBoundParameters.ContainsKey('CourtSelection')
  Invoke-TrcLocked $Root {
   Assert-TrcClosed
+  Assert-TrcScoreboardFree $Root
   Repair-TrcInstall $Root
   $previous=Read-TrcInstallation $Root
   if($previous -and $previous.status -notin @('restored','installed-observation','installed-autoskip')){throw 'Interrupted older installation: use Restore NBA2K first'}
@@ -106,6 +109,7 @@ function Install-TrcAll([string]$Root,[string]$Bundle,[ValidateSet('AUTOSKIP','O
   try{
    foreach($change in $changes){
     Assert-TrcClosed
+    if($change.path -eq 'mods/gooey_scenes/scorebug_broadcast.iff'){Assert-TrcScoreboardFree $Root}
     if((Get-TrcHash (Get-TrcPath $Root $change.path)) -ne $change.before){throw 'File changed during install'}
     if($change.after){
      $data=if($null -ne $change.bytes){$change.bytes}else{[IO.File]::ReadAllBytes($change.source)}
